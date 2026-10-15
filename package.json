@@ -1,0 +1,12 @@
+{
+  "name": "hackathon",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync:types": "node scripts/sync-types.mjs",
+    "dev:api": "npm --prefix api run dev",
+    "dev:mobile": "npm --prefix mobile run start",
+    "db:migrate": "npm --prefix api run db:migrate",
+    "db:studio": "npm --prefix api run db:studio"
+  }
+}

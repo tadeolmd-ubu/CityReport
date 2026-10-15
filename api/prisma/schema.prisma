@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CITIZEN
+  WORKER
+  GOVERNMENT
+}
+
+enum ReportStatus {
+  PENDING
+  ASSIGNED
+  RESOLVED
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  fullName     String   @map("full_name")
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(CITIZEN)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  createdReports  Report[] @relation("ReportCreatedBy")
+  assignedReports Report[] @relation("ReportAssignedTo")
+
+  @@map("users")
+}
+
+model Report {
+  id               String       @id @default(uuid()) @db.Uuid
+  description      String
+  photoUrl         String       @map("photo_url")
+  latitude         Float?
+  longitude        Float?
+  status           ReportStatus @default(PENDING)
+
+  createdById      String       @map("created_by_id") @db.Uuid
+  assignedToId     String?      @map("assigned_to_id") @db.Uuid
+  assignedAt       DateTime?    @map("assigned_at")
+
+  evidencePhotoUrl String?      @map("evidence_photo_url")
+  resolutionNotes  String?      @map("resolution_notes")
+  resolvedAt       DateTime?    @map("resolved_at")
+
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  createdBy  User  @relation("ReportCreatedBy", fields: [createdById], references: [id])
+  assignedTo User? @relation("ReportAssignedTo", fields: [assignedToId], references: [id])
+
+  @@index([status])
+  @@index([createdById])
+  @@index([assignedToId])
+  @@map("reports")
+}
