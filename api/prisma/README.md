@@ -35,13 +35,15 @@ ejecuta el contenido de estos archivos, en este orden:
 
 1. `migrations/20261015000100_init/migration.sql`
 2. `migrations/20261015000200_integrity/migration.sql`
+3. `migrations/20261015000300_modelo_completo/migration.sql`
 
-Después, para que Prisma no intente crear otra vez las tablas, registra ambas
+Después, para que Prisma no intente crear otra vez las tablas, registra las tres
 migraciones como aplicadas desde `api/`, con las URLs configuradas:
 
 ```sh
 npx prisma migrate resolve --applied 20261015000100_init
 npx prisma migrate resolve --applied 20261015000200_integrity
+npx prisma migrate resolve --applied 20261015000300_modelo_completo
 npm run db:generate
 ```
 
@@ -55,8 +57,18 @@ repositorio no contiene una comprobación del estado de tu proyecto de Supabase.
 
 ## Nombres e integridad
 
+- El esquema contiene nueve tablas: `usuarios`, `reportes`, `areas`, `categorias`,
+  `estados`, `fotos_reporte`, `historial_estados`, `sesiones` y `tokens_recuperacion`.
+  Si las dos primeras migraciones ya están aplicadas, `npm run db:deploy` aplica
+  únicamente la tercera; no es necesario borrar ni reiniciar la base.
 - Prisma utiliza `User`, `Report` y enums en inglés, compatibles con el contrato.
   `@map` y `@@map` conservan tablas, columnas y valores de enum en español.
+- Los modelos nuevos están nombrados en español. `estados` complementa el enum
+  existente con nombres y descripciones; mantiene los tres estados del MVP.
+- La descripción ahora es opcional. La tercera migración elimina el CHECK anterior
+  que la exigía, sin tocar las validaciones de coordenadas ni de estados.
+- Área y categoría son opcionales por compatibilidad. Deben cargarse y conectarse
+  a los formularios antes de exigir clasificación en reportes nuevos.
 - Las migraciones añaden validación de coordenadas, consistencia de estados y
   fechas, y unicidad de correo ignorando mayúsculas y espacios exteriores. Para
   el login, normaliza también el correo y utiliza una búsqueda compatible: la
@@ -80,6 +92,25 @@ Crea el bucket `report-photos` en **Storage**. Para el MVP de la arquitectura es
 público; ten en cuenta que cualquiera con la URL podrá ver la imagen. La API
 sube archivos con la service role key y guarda su URL en el reporte. La migración
 PostgreSQL no crea el bucket ni modifica sus políticas.
+
+La tercera migración copia las fotos anteriores a `fotos_reporte` y añade una
+instantánea del estado actual a `historial_estados`, sin inventar autores ni
+transiciones anteriores. Los servicios guardan nuevas fotos e historial en las
+mismas transacciones de creación, asignación y resolución. Se conservan los campos
+de foto originales para no romper el contrato actual. Tipo y tamaño del archivo
+quedan opcionales hasta disponer de esos metadatos en la subida real.
+
+## Sesiones y recuperación
+
+Las tablas están preparadas, pero no implementan el login ni el envío de correos.
+La arquitectura conserva JWT hasta integrar explícitamente sesiones revocables.
+`resumen_token` contiene el SHA-256 hexadecimal de un token criptográficamente
+aleatorio; nunca debe contener el token original. Los tokens de recuperación
+deben consumirse atómicamente, antes del vencimiento y una sola vez.
+
+Las áreas, categorías y el catálogo de estados se administran desde el backend,
+no mediante acceso público de Supabase. La migración solo precarga los estados;
+el equipo debe cargar las áreas y categorías apropiadas para el municipio.
 
 ## Comprobaciones locales sin base de datos
 

@@ -31,20 +31,29 @@ model User {
   passwordHash String   @map("contrasena_protegida")
   role         Role     @default(CITIZEN) @map("rol")
   createdAt    DateTime @default(now()) @map("fecha_creacion")
+  activo       Boolean  @default(true)
+  areaId       String?  @map("identificador_area") @db.Uuid
 
-  createdReports  Report[] @relation("ReportCreatedBy")
-  assignedReports Report[] @relation("ReportAssignedTo")
+  createdReports  Report[]            @relation("ReportCreatedBy")
+  assignedReports Report[]            @relation("ReportAssignedTo")
+  area            Area?               @relation(fields: [areaId], references: [identificador], onDelete: Restrict)
+  cambiosEstado   HistorialEstado[]
+  sesiones        Sesion[]
+  recuperaciones  TokenRecuperacion[]
 
+  @@index([areaId])
   @@map("usuarios")
 }
 
 model Report {
   id          String       @id @default(uuid()) @map("identificador") @db.Uuid
-  description String       @map("descripcion")
+  description String?      @map("descripcion")
   photoUrl    String       @map("direccion_foto")
   latitude    Float?       @map("latitud")
   longitude   Float?       @map("longitud")
   status      ReportStatus @default(PENDING) @map("estado")
+  categoriaId String?      @map("identificador_categoria") @db.Uuid
+  areaId      String?      @map("identificador_area") @db.Uuid
 
   createdById  String    @map("identificador_creador") @db.Uuid
   assignedToId String?   @map("identificador_asignado") @db.Uuid
@@ -57,11 +66,125 @@ model Report {
   createdAt DateTime @default(now()) @map("fecha_creacion")
   updatedAt DateTime @updatedAt @map("fecha_actualizacion")
 
-  createdBy  User  @relation("ReportCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  assignedTo User? @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdBy    User              @relation("ReportCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo   User?             @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
+  categoria    Categoria?        @relation(fields: [categoriaId], references: [identificador], onDelete: Restrict)
+  area         Area?             @relation(fields: [areaId], references: [identificador], onDelete: Restrict)
+  estadoActual Estado            @relation(fields: [status], references: [codigo], onDelete: Restrict)
+  fotos        FotoReporte[]
+  historial    HistorialEstado[]
 
+  @@index([categoriaId])
+  @@index([areaId, status, createdAt])
   @@index([status])
   @@index([createdById])
   @@index([assignedToId])
   @@map("reportes")
+}
+
+model Area {
+  identificador String   @id @default(uuid()) @db.Uuid
+  nombre        String   @unique
+  descripcion   String?
+  activa        Boolean  @default(true)
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+
+  usuarios   User[]
+  categorias Categoria[]
+  reportes   Report[]
+
+  @@map("areas")
+}
+
+model Categoria {
+  identificador     String  @id @default(uuid()) @db.Uuid
+  nombre            String  @unique
+  descripcion       String?
+  activa            Boolean @default(true)
+  identificadorArea String  @map("identificador_area") @db.Uuid
+
+  area     Area     @relation(fields: [identificadorArea], references: [identificador], onDelete: Restrict)
+  reportes Report[]
+
+  @@index([identificadorArea])
+  @@map("categorias")
+}
+
+// Catálogo de presentación. El enum conserva las transiciones del MVP existente.
+model Estado {
+  identificador Int          @id @default(autoincrement()) @db.SmallInt
+  codigo        ReportStatus @unique
+  nombre        String
+  descripcion   String?
+
+  reportes          Report[]
+  cambiosAnteriores HistorialEstado[] @relation("EstadoAnterior")
+  cambiosNuevos     HistorialEstado[] @relation("EstadoNuevo")
+
+  @@map("estados")
+}
+
+model FotoReporte {
+  identificador        String   @id @default(uuid()) @db.Uuid
+  identificadorReporte String   @map("identificador_reporte") @db.Uuid
+  direccionArchivo     String   @map("direccion_archivo")
+  tipoContenido        String?  @map("tipo_contenido")
+  tamanoBytes          BigInt?  @map("tamano_bytes")
+  esEvidencia          Boolean  @default(false) @map("es_evidencia")
+  fechaCreacion        DateTime @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+
+  reporte Report @relation(fields: [identificadorReporte], references: [id], onDelete: Restrict)
+
+  @@unique([identificadorReporte, direccionArchivo, esEvidencia], map: "fotos_reporte_archivo_por_reporte_key")
+  @@index([identificadorReporte])
+  @@map("fotos_reporte")
+}
+
+model HistorialEstado {
+  identificador        String        @id @default(uuid()) @db.Uuid
+  identificadorReporte String        @map("identificador_reporte") @db.Uuid
+  estadoAnterior       ReportStatus? @map("estado_anterior")
+  estadoNuevo          ReportStatus  @map("estado_nuevo")
+  identificadorAutor   String?       @map("identificador_autor") @db.Uuid
+  comentario           String?
+  fechaCreacion        DateTime      @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+
+  reporte  Report  @relation(fields: [identificadorReporte], references: [id], onDelete: Restrict)
+  autor    User?   @relation(fields: [identificadorAutor], references: [id], onDelete: Restrict)
+  anterior Estado? @relation("EstadoAnterior", fields: [estadoAnterior], references: [codigo], onDelete: Restrict)
+  nuevo    Estado  @relation("EstadoNuevo", fields: [estadoNuevo], references: [codigo], onDelete: Restrict)
+
+  @@index([identificadorReporte, fechaCreacion])
+  @@index([identificadorAutor])
+  @@map("historial_estados")
+}
+
+model Sesion {
+  identificador        String    @id @default(uuid()) @db.Uuid
+  identificadorUsuario String    @map("identificador_usuario") @db.Uuid
+  resumenToken         String    @unique @map("resumen_token") @db.VarChar(64)
+  fechaCreacion        DateTime  @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+  fechaVencimiento     DateTime  @map("fecha_vencimiento") @db.Timestamptz(6)
+  fechaRevocacion      DateTime? @map("fecha_revocacion") @db.Timestamptz(6)
+
+  usuario User @relation(fields: [identificadorUsuario], references: [id], onDelete: Restrict)
+
+  @@index([identificadorUsuario])
+  @@index([fechaVencimiento])
+  @@map("sesiones")
+}
+
+model TokenRecuperacion {
+  identificador        String    @id @default(uuid()) @db.Uuid
+  identificadorUsuario String    @map("identificador_usuario") @db.Uuid
+  resumenToken         String    @unique @map("resumen_token") @db.VarChar(64)
+  fechaCreacion        DateTime  @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+  fechaVencimiento     DateTime  @map("fecha_vencimiento") @db.Timestamptz(6)
+  fechaUso             DateTime? @map("fecha_uso") @db.Timestamptz(6)
+
+  usuario User @relation(fields: [identificadorUsuario], references: [id], onDelete: Restrict)
+
+  @@index([identificadorUsuario])
+  @@index([fechaVencimiento])
+  @@map("tokens_recuperacion")
 }
