@@ -1,41 +1,61 @@
-import { Link } from "expo-router";
+import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ClipboardList } from "lucide-react-native";
+import { FlatList, Text } from "react-native";
 
 import { api } from "@/api/client";
 import type { Report } from "@/core/types";
-import { Screen } from "@/ui/screen";
+import { mockReports } from "@/core/mocks";
+import { AppHeader } from "@/components/AppHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { ReportCard } from "@/components/ReportCard";
+import { Screen } from "@/components/ui/Screen";
 
-/** Reportes asignados (WORKER). Endpoint: GET /reports/assigned */
+/** Assigned reports (WORKER). Endpoint: GET /reports/assigned */
 export default function WorkerHome() {
+  const router = useRouter();
   const { data, isLoading, error } = useQuery({
     queryKey: ["reports", "assigned"],
     queryFn: () => api<Report[]>("/reports/assigned"),
+    retry: 0,
   });
 
+  const reports =
+    data ?? (!isLoading ? mockReports.filter((r) => r.status === "ASSIGNED") : []);
+
   return (
-    <Screen title="Reportes asignados">
-      {isLoading ? <Text>Cargando…</Text> : null}
-      {error ? <Text style={styles.error}>{error.message}</Text> : null}
+    <Screen>
+      <AppHeader title="Assigned reports" subtitle="Worker" />
+
+      {error ? (
+        <Text className="text-warning text-xs">
+          Backend offline — showing demo data.
+        </Text>
+      ) : null}
 
       <FlatList
-        data={data ?? []}
+        data={reports}
         keyExtractor={(item) => item.id}
+        contentContainerClassName="gap-3 pb-8"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          isLoading ? null : (
+            <EmptyState
+              icon={ClipboardList}
+              title="Nothing assigned"
+              description="Reports assigned to you will show up here."
+            />
+          )
+        }
         renderItem={({ item }) => (
-          <Link href={{ pathname: "/worker/[id]", params: { id: item.id } }} asChild>
-            <Pressable style={styles.card}>
-              <Text style={styles.status}>{item.status}</Text>
-              <Text>{item.description}</Text>
-            </Pressable>
-          </Link>
+          <ReportCard
+            report={item}
+            onPress={() =>
+              router.push({ pathname: "/worker/[id]", params: { id: item.id } })
+            }
+          />
         )}
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 8, padding: 12, gap: 4 },
-  status: { fontWeight: "700", fontSize: 12 },
-  error: { color: "#c00" },
-});
