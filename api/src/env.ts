@@ -11,6 +11,14 @@ const envSchema = z.object({
   SUPABASE_URL: z.string().url(),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   SUPABASE_STORAGE_BUCKET: z.string().default("report-photos"),
+
+  // Resend (envío de correo). Opcional para poder arrancar sin configurarlo:
+  // si falta la API key, el mail se loguea en dev en lugar de fallar el registro.
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().default("CityReport <onboarding@resend.dev>"),
+  // Plan free de Resend: solo puedes enviar a tu propio correo verificado.
+  // Si se define, todos los correos van a esta dirección (útil para probar el flujo).
+  VERIFICATION_EMAIL_OVERRIDE: z.string().email().optional(),
 });
 
 export const env = envSchema.parse(process.env);
