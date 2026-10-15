@@ -9,8 +9,8 @@ import type { FastifyInstance } from "fastify";
  * - GET   /reports/assigned       (WORKER)       mis asignaciones
  * - POST  /reports/:id/resolve    (WORKER)       subir evidencia y resolver
  *
- * Nota: las transiciones de estado (PENDING -> ASSIGNED -> RESOLVED) viven en services/,
- * nunca dentro del handler.
+ * Nota: las transiciones de estado (PENDING -> ASSIGNED -> RESOLVED) viven en
+ * reports.service.ts, nunca dentro del handler.
  */
 export async function reportRoutes(app: FastifyInstance) {
   // TODO: registrar los endpoints con requireRole correspondiente.

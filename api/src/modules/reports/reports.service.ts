@@ -1,4 +1,4 @@
-import type { ReportStatus } from "../types";
+import type { ReportStatus } from "../../shared/types";
 
 /**
  * Reglas de dominio de los reportes (ARQUITECTURA §7.7).
