@@ -24,7 +24,7 @@ export function canTransition(from: ReportStatus, to: ReportStatus): boolean {
 
 const idSchema = z.string().uuid();
 const createSchema = z.object({
-  description: z.string().trim().min(1),
+  description: z.string().trim().max(2000).optional(),
   photoUrl: z.string().trim().url(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
@@ -45,7 +45,8 @@ function fail(message: string, statusCode: number): never {
 export function toReport(report: DatabaseReport): Report {
   return {
     id: report.id,
-    description: report.description,
+    // Conservar el contrato de respuesta existente aunque la columna admita NULL.
+    description: report.description ?? "",
     photoUrl: report.photoUrl,
     latitude: report.latitude,
     longitude: report.longitude,
@@ -68,8 +69,17 @@ export function createReportService(db: PrismaClient = prisma) {
       const data = createSchema.parse(input);
       return db.$transaction(async (tx) => {
         const actor = await tx.user.findUnique({ where: { id } });
-        if (actor?.role !== "CITIZEN") fail("Solo un ciudadano puede crear reportes", 403);
-        return toReport(await tx.report.create({ data: { ...data, createdById: id } }));
+        if (actor?.role !== "CITIZEN" || actor.activo === false) fail("Solo un ciudadano activo puede crear reportes", 403);
+        const report = await tx.report.create({
+          data: { ...data, description: data.description || null, createdById: id },
+        });
+        await tx.fotoReporte.create({
+          data: { identificadorReporte: report.id, direccionArchivo: data.photoUrl },
+        });
+        await tx.historialEstado.create({
+          data: { identificadorReporte: report.id, estadoNuevo: "PENDING", identificadorAutor: id },
+        });
+        return toReport(report);
       }, { isolationLevel: "Serializable" });
     },
 
@@ -79,9 +89,9 @@ export function createReportService(db: PrismaClient = prisma) {
       const worker = idSchema.parse(workerId);
       return db.$transaction(async (tx) => {
         const actor = await tx.user.findUnique({ where: { id } });
-        if (actor?.role !== "GOVERNMENT") fail("Solo el gobierno puede asignar reportes", 403);
+        if (actor?.role !== "GOVERNMENT" || actor.activo === false) fail("Solo el gobierno activo puede asignar reportes", 403);
         const assignee = await tx.user.findUnique({ where: { id: worker } });
-        if (assignee?.role !== "WORKER") fail("El destinatario debe ser un trabajador", 400);
+        if (assignee?.role !== "WORKER" || assignee.activo === false) fail("El destinatario debe ser un trabajador activo", 400);
         const report = await tx.report.findUnique({ where: { id: target } });
         if (!report) fail("Reporte no encontrado", 404);
         if (!canTransition(report.status, "ASSIGNED")) fail("El reporte no está pendiente", 409);
@@ -90,6 +100,12 @@ export function createReportService(db: PrismaClient = prisma) {
           data: { status: "ASSIGNED", assignedToId: worker, assignedAt: new Date() },
         });
         if (result.count !== 1) fail("El reporte ya fue modificado", 409);
+        await tx.historialEstado.create({
+          data: {
+            identificadorReporte: target, estadoAnterior: "PENDING",
+            estadoNuevo: "ASSIGNED", identificadorAutor: id,
+          },
+        });
         return toReport(await tx.report.findUniqueOrThrow({ where: { id: target } }));
       }, { isolationLevel: "Serializable" });
     },
@@ -100,7 +116,7 @@ export function createReportService(db: PrismaClient = prisma) {
       const data = resolutionSchema.parse(input);
       return db.$transaction(async (tx) => {
         const actor = await tx.user.findUnique({ where: { id } });
-        if (actor?.role !== "WORKER") fail("Solo un trabajador puede resolver reportes", 403);
+        if (actor?.role !== "WORKER" || actor.activo === false) fail("Solo un trabajador activo puede resolver reportes", 403);
         const report = await tx.report.findUnique({ where: { id: target } });
         if (!report) fail("Reporte no encontrado", 404);
         if (report.assignedToId !== id) fail("El reporte pertenece a otro trabajador", 403);
@@ -110,6 +126,15 @@ export function createReportService(db: PrismaClient = prisma) {
           data: { ...data, status: "RESOLVED", resolvedAt: new Date() },
         });
         if (result.count !== 1) fail("El reporte ya fue modificado", 409);
+        await tx.fotoReporte.create({
+          data: { identificadorReporte: target, direccionArchivo: data.evidencePhotoUrl, esEvidencia: true },
+        });
+        await tx.historialEstado.create({
+          data: {
+            identificadorReporte: target, estadoAnterior: "ASSIGNED", estadoNuevo: "RESOLVED",
+            identificadorAutor: id, comentario: data.resolutionNotes,
+          },
+        });
         return toReport(await tx.report.findUniqueOrThrow({ where: { id: target } }));
       }, { isolationLevel: "Serializable" });
     },
