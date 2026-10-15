@@ -1,4 +1,5 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { ZodError } from "zod";
 
 /**
  * Error único de la API: normaliza cualquier error a { error, statusCode }.
@@ -9,10 +10,15 @@ export function errorHandler(
   _request: FastifyRequest,
   reply: FastifyReply,
 ) {
-  const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
+  const validationError = error instanceof ZodError;
+  const transactionConflict = (error as { code?: string }).code === "P2034";
+  const statusCode = validationError ? 400 : transactionConflict ? 409 : error.statusCode ?? 500;
   if (statusCode >= 500) reply.log.error(error);
   reply.status(statusCode).send({
-    error: statusCode >= 500 ? "Error interno" : error.message,
+    error: statusCode >= 500 ? "Error interno"
+      : validationError ? "Datos de entrada inválidos"
+      : transactionConflict ? "El reporte fue modificado; vuelve a intentarlo"
+      : error.message,
   });
 }
 

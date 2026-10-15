@@ -9,55 +9,59 @@ datasource db {
 }
 
 enum Role {
-  CITIZEN
-  WORKER
-  GOVERNMENT
+  CITIZEN    @map("CIUDADANO")
+  WORKER     @map("TRABAJADOR")
+  GOVERNMENT @map("GOBIERNO")
+
+  @@map("RolUsuario")
 }
 
 enum ReportStatus {
-  PENDING
-  ASSIGNED
-  RESOLVED
+  PENDING  @map("PENDIENTE")
+  ASSIGNED @map("ASIGNADO")
+  RESOLVED @map("RESUELTO")
+
+  @@map("EstadoReporte")
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  fullName     String   @map("full_name")
-  email        String   @unique
-  passwordHash String   @map("password_hash")
-  role         Role     @default(CITIZEN)
-  createdAt    DateTime @default(now()) @map("created_at")
+  id           String   @id @default(uuid()) @map("identificador") @db.Uuid
+  fullName     String   @map("nombre_completo")
+  email        String   @unique @map("correo")
+  passwordHash String   @map("contrasena_protegida")
+  role         Role     @default(CITIZEN) @map("rol")
+  createdAt    DateTime @default(now()) @map("fecha_creacion")
 
   createdReports  Report[] @relation("ReportCreatedBy")
   assignedReports Report[] @relation("ReportAssignedTo")
 
-  @@map("users")
+  @@map("usuarios")
 }
 
 model Report {
-  id               String       @id @default(uuid()) @db.Uuid
-  description      String
-  photoUrl         String       @map("photo_url")
-  latitude         Float?
-  longitude        Float?
-  status           ReportStatus @default(PENDING)
+  id          String       @id @default(uuid()) @map("identificador") @db.Uuid
+  description String       @map("descripcion")
+  photoUrl    String       @map("direccion_foto")
+  latitude    Float?       @map("latitud")
+  longitude   Float?       @map("longitud")
+  status      ReportStatus @default(PENDING) @map("estado")
 
-  createdById      String       @map("created_by_id") @db.Uuid
-  assignedToId     String?      @map("assigned_to_id") @db.Uuid
-  assignedAt       DateTime?    @map("assigned_at")
+  createdById  String    @map("identificador_creador") @db.Uuid
+  assignedToId String?   @map("identificador_asignado") @db.Uuid
+  assignedAt   DateTime? @map("fecha_asignacion")
 
-  evidencePhotoUrl String?      @map("evidence_photo_url")
-  resolutionNotes  String?      @map("resolution_notes")
-  resolvedAt       DateTime?    @map("resolved_at")
+  evidencePhotoUrl String?   @map("direccion_foto_evidencia")
+  resolutionNotes  String?   @map("notas_resolucion")
+  resolvedAt       DateTime? @map("fecha_resolucion")
 
-  createdAt        DateTime     @default(now()) @map("created_at")
-  updatedAt        DateTime     @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("fecha_creacion")
+  updatedAt DateTime @updatedAt @map("fecha_actualizacion")
 
-  createdBy  User  @relation("ReportCreatedBy", fields: [createdById], references: [id])
-  assignedTo User? @relation("ReportAssignedTo", fields: [assignedToId], references: [id])
+  createdBy  User  @relation("ReportCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo User? @relation("ReportAssignedTo", fields: [assignedToId], references: [id], onDelete: Restrict)
 
   @@index([status])
   @@index([createdById])
   @@index([assignedToId])
-  @@map("reports")
+  @@map("reportes")
 }
