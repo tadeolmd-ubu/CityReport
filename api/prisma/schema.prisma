@@ -32,6 +32,7 @@ model User {
   role         Role     @default(CITIZEN) @map("rol")
   createdAt    DateTime @default(now()) @map("fecha_creacion")
   activo       Boolean  @default(true)
+  emailVerificado Boolean @default(false) @map("email_verificado")
   areaId       String?  @map("identificador_area") @db.Uuid
 
   createdReports  Report[]            @relation("ReportCreatedBy")
@@ -40,6 +41,7 @@ model User {
   cambiosEstado   HistorialEstado[]
   sesiones        Sesion[]
   recuperaciones  TokenRecuperacion[]
+  codigosVerificacion CodigoVerificacion[]
 
   @@index([areaId])
   @@map("usuarios")
@@ -187,4 +189,30 @@ model TokenRecuperacion {
   @@index([identificadorUsuario])
   @@index([fechaVencimiento])
   @@map("tokens_recuperacion")
+}
+
+enum Proposito {
+  EMAIL @map("CORREO")
+  RESET @map("RECUPERACION")
+
+  @@map("PropositoCodigo")
+}
+
+// Códigos de un solo uso (verificación de correo, recuperación de contraseña).
+// Se guarda solo el hash; nunca el código en claro.
+model CodigoVerificacion {
+  identificador        String    @id @default(uuid()) @db.Uuid
+  identificadorUsuario String    @map("identificador_usuario") @db.Uuid
+  proposito            Proposito @map("proposito")
+  codigoHash           String    @map("codigo_hash") @db.VarChar(64)
+  expiracion           DateTime  @map("expiracion") @db.Timestamptz(6)
+  intentos             Int       @default(0)
+  verificado           Boolean   @default(false)
+  fechaCreacion        DateTime  @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
+  fechaUso             DateTime? @map("fecha_uso") @db.Timestamptz(6)
+
+  usuario User @relation(fields: [identificadorUsuario], references: [id], onDelete: Cascade)
+
+  @@index([identificadorUsuario, proposito])
+  @@map("codigos_verificacion")
 }

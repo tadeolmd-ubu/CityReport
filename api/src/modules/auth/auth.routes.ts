@@ -1,11 +1,17 @@
 import type { FastifyInstance } from "fastify";
 
+import * as authController from "./auth.controller";
+
 /**
  * Rutas de autenticación. Ver ARQUITECTURA §11.
- * - POST /auth/register -> { token, user }
- * - POST /auth/login     -> { token, user }
+ * - POST /auth/register -> crear cuenta y enviar código de verificación
+ * - POST /auth/verify   -> validar código y verificar el correo
+ * - POST /auth/resend   -> reenviar un código de verificación nuevo
+ * - POST /auth/login    -> { token, user } (requiere correo verificado)
  */
 export async function authRoutes(app: FastifyInstance) {
-  // TODO: validar body con zod, bcryptjs para el hash, firmar JWT con env.JWT_SECRET.
-  app.log.warn("authRoutes: aún no implementadas");
+  app.post("/register", authController.register);
+  app.post("/verify", authController.verifyEmail);
+  app.post("/resend", authController.resendVerificationCode);
+  app.post("/login", authController.login);
 }
