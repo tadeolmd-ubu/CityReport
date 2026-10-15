@@ -36,6 +36,20 @@ export interface LoginInput {
   password: string;
 }
 
+/** Payload to create an account. Registration always creates a CITIZEN. */
+export interface RegisterInput {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+/** Payload used by GOVERNMENT to create a WORKER account. */
+export interface CreateWorkerInput {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
 export interface LoginResponse {
   token: string;
   user: User;

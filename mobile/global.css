@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. Mirrors src/theme/colors.ts — keep both in sync. */
+@layer base {
+  :root {
+    --color-primary: 122 23 56; /* #7A1738 Burgundy */
+    --color-primary-foreground: 245 245 245;
+    --color-secondary: 229 169 0; /* #E5A900 Gold */
+    --color-secondary-foreground: 31 31 31;
+    --color-background: 245 245 245; /* #F5F5F5 Off White */
+    --color-surface: 255 255 255;
+    --color-surface-muted: 239 239 239;
+    --color-text: 31 31 31;
+    --color-text-muted: 107 107 107;
+    --color-border: 228 228 228;
+    --color-success: 31 157 85;
+    --color-warning: 183 121 31;
+    --color-danger: 197 48 48;
+  }
+
+  .dark {
+    --color-primary: 183 53 92; /* lighter Burgundy for dark surfaces */
+    --color-primary-foreground: 245 245 245;
+    --color-secondary: 242 183 0; /* brighter Gold */
+    --color-secondary-foreground: 15 15 15;
+    --color-background: 12 12 13;
+    --color-surface: 23 23 26;
+    --color-surface-muted: 34 34 38;
+    --color-text: 245 245 245;
+    --color-text-muted: 169 169 174;
+    --color-border: 42 42 46;
+    --color-success: 72 187 120;
+    --color-warning: 246 173 85;
+    --color-danger: 252 129 129;
+  }
+}

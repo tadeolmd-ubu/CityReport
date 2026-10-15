@@ -1,43 +1,66 @@
 import { Link } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
-import { Button, FlatList, StyleSheet, Text, View } from "react-native";
+import { FileText, Plus } from "lucide-react-native";
+import { FlatList, Text } from "react-native";
 
 import { api } from "@/api/client";
 import type { Report } from "@/core/types";
-import { Screen } from "@/ui/screen";
+import { mockReports } from "@/core/mocks";
+import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/EmptyState";
+import { ReportCard } from "@/components/ReportCard";
+import { Screen } from "@/components/ui/Screen";
+import { useAppTheme } from "@/theme/useAppTheme";
 
-/** Mis reportes (CITIZEN). Endpoint: GET /reports/mine */
+/** My reports (CITIZEN). Endpoint: GET /reports/mine */
 export default function CitizenHome() {
+  const { colors } = useAppTheme();
   const { data, isLoading, error } = useQuery({
     queryKey: ["reports", "mine"],
     queryFn: () => api<Report[]>("/reports/mine"),
+    retry: 0,
   });
 
+  const reports = data ?? (!isLoading ? mockReports.slice(0, 2) : []);
+
   return (
-    <Screen title="Mis reportes">
+    <Screen>
+      <AppHeader title="Mis reportes" subtitle="Ciudadano" />
+
       <Link href="/citizen/new" asChild>
-        <Button title="Reportar un bache" onPress={() => {}} />
+        <Button
+          variant="primary"
+          size="md"
+          fullWidth
+          icon={<Plus size={18} color={colors.primaryForeground} />}
+        >
+          Reportar incidencia
+        </Button>
       </Link>
 
-      {isLoading ? <Text>Cargando…</Text> : null}
-      {error ? <Text style={styles.error}>{error.message}</Text> : null}
+      {error ? (
+        <Text className="text-warning text-xs">
+          Backend offline — showing demo data.
+        </Text>
+      ) : null}
 
       <FlatList
-        data={data ?? []}
+        data={reports}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.status}>{item.status}</Text>
-            <Text>{item.description}</Text>
-          </View>
-        )}
+        contentContainerClassName="gap-3 pb-8"
+        showsVerticalScrollIndicator={false}
+        ListEmptyComponent={
+          isLoading ? null : (
+            <EmptyState
+              icon={FileText}
+              title="Aún no hay reportes"
+              description="Tus reportes aparecerán aquí."
+            />
+          )
+        }
+        renderItem={({ item }) => <ReportCard report={item} />}
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: "#ddd", borderRadius: 8, padding: 12, gap: 4 },
-  status: { fontWeight: "700", fontSize: 12 },
-  error: { color: "#c00" },
-});

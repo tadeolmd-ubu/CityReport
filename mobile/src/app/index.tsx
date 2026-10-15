@@ -1,23 +1,18 @@
 import { Redirect, type Href } from "expo-router";
 import { useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { View } from "react-native";
 
 import { getSession, homeRouteForRole } from "@/session/auth";
 
 /**
- * Punto de entrada (ARQUITECTURA §8.4):
- * - En web se entra directamente al panel de gobierno (/gov).
- * - En móvil se redirige al grupo del rol, o a /login si no hay sesión.
+ * Entry point: redirects to the role home when there is a session,
+ * otherwise to /login.
  */
 export default function Index() {
   const [href, setHref] = useState<Href | null>(null);
 
   useEffect(() => {
     let active = true;
-    if (Platform.OS === "web") {
-      setHref("/gov");
-      return;
-    }
     getSession().then((session) => {
       if (!active) return;
       setHref(session ? homeRouteForRole(session.user.role) : "/login");
@@ -27,6 +22,6 @@ export default function Index() {
     };
   }, []);
 
-  if (!href) return null;
+  if (!href) return <View className="flex-1 bg-background" />;
   return <Redirect href={href} />;
 }
