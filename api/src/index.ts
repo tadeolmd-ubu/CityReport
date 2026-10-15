@@ -1,10 +1,11 @@
 import { buildApp } from "./app";
+import { env } from "./env";
 
 async function main() {
   const app = await buildApp();
 
   await app.listen({
-    port: Number(process.env.PORT ?? 3000),
+    port: env.PORT,
     host: "0.0.0.0", // imprescindible para que el teléfono alcance la API
   });
 }
