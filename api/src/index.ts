@@ -1,8 +1,10 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
+import { registerErrorHandler } from "./middleware/errorHandler";
 
 const app = Fastify({ logger: true });
+registerErrorHandler(app);
 
 async function main() {
   await app.register(cors, { origin: true });
