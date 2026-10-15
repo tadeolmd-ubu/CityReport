@@ -84,14 +84,17 @@ hackathon/
 │   ├─ prisma/
 │   │   └─ schema.prisma
 │   └─ src/
-│       ├─ index.ts             # arranque del servidor
+│       ├─ index.ts             # arranque del servidor (listen)
+│       ├─ app.ts               # crea Fastify y registra plugins y módulos
 │       ├─ env.ts               # lectura y validación de variables de entorno
 │       ├─ prisma.ts            # instancia única de PrismaClient
-│       ├─ routes/              # auth.ts, reports.ts, users.ts
-│       ├─ services/            # dominio: reglas de estado y asignación
-│       ├─ middleware/          # authenticate, requireRole, errorHandler
-│       └─ types/
-│           └─ index.ts         # copia de contracts/types.ts
+│       ├─ shared/              # transversal (no expone endpoints)
+│       │   ├─ middleware/      # authenticate, requireRole, errorHandler
+│       │   └─ types/           # copia de contracts/types.ts + fastify.d.ts
+│       └─ modules/             # un módulo por dominio (rutas + servicio)
+│           ├─ auth/            # auth.routes.ts, auth.service.ts
+│           ├─ reports/         # reports.routes.ts, reports.service.ts
+│           └─ users/           # users.routes.ts, users.service.ts
 └─ mobile/                      # proyecto independiente (Expo, móvil + web)
     ├─ package.json
     ├─ app.config.ts
@@ -251,7 +254,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
 const src = "contracts/types.ts";
-const targets = ["api/src/types/index.ts", "mobile/src/core/types.ts"];
+const targets = ["api/src/shared/types/index.ts", "mobile/src/core/types.ts"];
 
 for (const target of targets) {
   mkdirSync(dirname(target), { recursive: true });
@@ -456,35 +459,60 @@ import { PrismaClient } from "@prisma/client";
 export const prisma = new PrismaClient();
 ```
 
-`api/src/index.ts` (mínimo, ampliable):
+`api/src/app.ts` — construye la app y registra plugins y módulos (separado de `index.ts`
+para poder levantar la app en tests sin abrir puerto):
 
 ```ts
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 
-const app = Fastify({ logger: true });
+import { registerErrorHandler } from "./shared/middleware/errorHandler";
+import { authRoutes } from "./modules/auth/auth.routes";
+import { reportRoutes } from "./modules/reports/reports.routes";
+import { userRoutes } from "./modules/users/users.routes";
 
-async function main() {
+export async function buildApp() {
+  const app = Fastify({ logger: true });
+
+  registerErrorHandler(app);
+
   await app.register(cors, { origin: true });
   await app.register(multipart);
 
   app.get("/health", async () => ({ ok: true }));
 
-  // Aquí se registran las rutas: auth, reports, users
-  // await app.register(reportRoutes, { prefix: "/reports" });
+  await app.register(authRoutes, { prefix: "/auth" });
+  await app.register(reportRoutes, { prefix: "/reports" });
+  await app.register(userRoutes, { prefix: "/users" });
+
+  return app;
+}
+```
+
+`api/src/index.ts` — solo arranca y escucha:
+
+```ts
+import { buildApp } from "./app";
+import { env } from "./env";
+
+async function main() {
+  const app = await buildApp();
 
   await app.listen({
-    port: Number(process.env.PORT ?? 3000),
+    port: env.PORT,
     host: "0.0.0.0", // imprescindible para que el teléfono alcance la API
   });
 }
 
 main().catch((err) => {
-  app.log.error(err);
+  console.error(err);
   process.exit(1);
 });
 ```
+
+> `env.ts` se importa en el arranque a propósito: valida las variables de entorno antes de
+> levantar el servidor (si falta o está mal una, el proceso **no arranca** y dice cuál).
 
 > `host: "0.0.0.0"` es obligatorio: con `localhost` el teléfono **no** ve la API.
 
@@ -492,12 +520,12 @@ main().catch((err) => {
 
 | Carpeta | Responsabilidad | NO debe |
 |---|---|---|
-| `routes/` | Definir endpoints y validar entrada | Contener reglas de negocio |
-| `services/` | Reglas del dominio (estado, asignación) | Saber de HTTP |
-| `middleware/` | Autenticación, roles, errores | Tocar la base de datos |
-| `prisma.ts` | Única vía de acceso a datos | Exponerse fuera de `services/` |
+| `modules/*/*.routes.ts` | Definir endpoints y validar entrada | Contener reglas de negocio |
+| `modules/*/*.service.ts` | Reglas del dominio (estado, asignación) | Saber de HTTP |
+| `shared/middleware/` | Autenticación, roles, errores | Tocar la base de datos |
+| `prisma.ts` | Única vía de acceso a datos | Exponerse fuera de los `*.service.ts` |
 
-Reglas de estado (en `services/`):
+Reglas de estado (en `modules/reports/reports.service.ts`):
 
 - `PENDING → ASSIGNED`: solo rol `GOVERNMENT`, exige `assignedToId` de tipo `WORKER`.
 - `ASSIGNED → RESOLVED`: solo el trabajador asignado, **exige** `evidencePhotoUrl`.

@@ -15,7 +15,7 @@
 | Frente | Estado | Nota |
 |---|---|---|
 | **BD** | ☐ Desde cero | `.env` solo tiene placeholders; no existe `prisma/migrations/` |
-| **API** | ◐ Esqueleto | Servidor + middlewares creados, pero **cero endpoints implementados** (todo `TODO`) |
+| **API** | ◐ Esqueleto | Estructura **modular** creada (`modules/` por dominio + `shared/`), módulos registrados en `app.ts`, pero **cero endpoints implementados** (todo `TODO`) |
 | **Front** | ◐ Pantallas escritas | Login, ciudadano, gov y worker tienen lógica, pero llaman endpoints que **no existen** y usan multipart (hay que adaptar a fotos simuladas) |
 | **Git** | ☐ | Solo 2 commits; `api/`, `mobile/`, `contracts/`, `scripts/` están sin commitear |
 
@@ -57,13 +57,13 @@
 - Tabla `users` (ya definida en el schema): `id`, `full_name`, `email` único, `password_hash`, `role`, `created_at`
 
 ### API
-- [ ] `routes/auth.ts`:
+- [ ] `api/src/modules/auth/auth.routes.ts`:
   - `POST /auth/register` → validar con **zod**, hashear con **bcryptjs**, devolver `{ token, user }`
   - `POST /auth/login` → verificar hash, firmar JWT (`id` + `role`) con `JWT_SECRET`
-- [ ] `middleware/authenticate.ts`: verificar `Authorization: Bearer` y asignar `request.user` (hoy tiene el TODO)
-- [ ] `middleware/requireRole.ts`: ya existe ✔ — comprobar contra los casos reales
-- [ ] Registrar `authRoutes` con prefijo `/auth` en `index.ts` (hoy está comentado)
-- [ ] `errorHandler.ts` ya existe ✔ — asegurar que los errores de negocio devuelven 400/401/403 útiles
+- [ ] `api/src/shared/middleware/authenticate.ts`: verificar `Authorization: Bearer` y asignar `request.user` (hoy tiene el TODO)
+- [ ] `api/src/shared/middleware/requireRole.ts`: ya existe ✔ — comprobar contra los casos reales
+- [ ] Registrar los módulos con prefijo (`/auth`, `/reports`, `/users`) en `api/src/app.ts` ✔ — ya están registrados
+- [ ] `api/src/shared/middleware/errorHandler.ts` ya existe ✔ — asegurar que los errores de negocio devuelven 400/401/403 útiles
 
 ### Front ✔ ( casi )
 - `login.tsx`, `session/auth.ts` (AsyncStorage + `homeRouteForRole`) y `api/client.ts` (inyecta token) ya están escritos
@@ -87,7 +87,7 @@
   { "description": "...", "photoUrl": "https://picsum.photos/seed/x/800/600", "latitude": 19.4, "longitude": -99.1 }
   ```
   Validar con zod (`contracts/types.ts` → `CreateReportInput`)
-- [ ] `services/reports.ts`: función de creación (asignar `createdById` del token, `status: PENDING`)
+- [ ] `api/src/modules/reports/reports.service.ts`: función de creación (asignar `createdById` del token, `status: PENDING`)
 
 ### Front ◐ (escrito, hay que adaptar)
 - `citizen/new.tsx` ya usa cámara (`expo-image-picker`) y GPS (`expo-location`) ✔
@@ -126,11 +126,11 @@
 
 ### API
 - [ ] `PATCH /reports/:id/assign` (rol GOVERNMENT) con body `{ "assignedToId": "<uuid>" }`
-- [ ] `services/reports.ts`: `validateAssign(...)` — reglas:
+- [ ] `api/src/modules/reports/reports.service.ts`: `validateAssign(...)` — reglas:
   - transición válida (`canTransition` ya existe ✔)
   - el asignado **existe y es WORKER**
   - el reporte no está ya asignado ni resuelto
-- [ ] `GET /users?role=WORKER` (`routes/users.ts`, hoy vacío) para que el front liste trabajadores
+- [ ] `GET /users?role=WORKER` (`api/src/modules/users/users.routes.ts`, hoy vacío) para que el front liste trabajadores
 
 ### Front ◐ (escrito, algo crudo)
 - `gov/[id].tsx` funciona pero pide "ID del trabajador" a mano
@@ -150,7 +150,7 @@
 ### API
 - [ ] `GET /reports/assigned` (rol WORKER) → reportes con `assignedToId = token.id`
 - [ ] `POST /reports/:id/resolve` (rol WORKER) → JSON `{ "evidencePhotoUrl": "...", "resolutionNotes": "..." }`
-- [ ] `services/reports.ts`: `resolve(...)` — reglas:
+- [ ] `api/src/modules/reports/reports.service.ts`: `resolve(...)` — reglas:
   - solo el trabajador **asignado** a ese reporte (no cualquier WORKER)
   - transición `ASSIGNED → RESOLVED`; exige `evidencePhotoUrl`
 
@@ -164,7 +164,7 @@
 
 ## Funcionalidad 6 · Cierre y demo (transversal)
 
-- [ ] `npm run sync:types` tras tocar `contracts/types.ts` (verificar que copia a `api/src/types/` y `mobile/src/core/`)
+- [ ] `npm run sync:types` tras tocar `contracts/types.ts` (verificar que copia a `api/src/shared/types/` y `mobile/src/core/`)
 - [ ] `GET /health` ✔ ya responde — probar desde el móvil con la IP LAN (`host: "0.0.0.0"` ya está ✔)
 - [ ] `mobile/.env` con `EXPO_PUBLIC_API_URL=http://<IP-LAN>:3000` (crear `.env`/`.env.example` si no existen)
 - [ ] Recorrer el flujo end-to-end completo: **login ciudadano → crear → login gobierno → asignar → login trabajador → resolver → login ciudadano → ver RESOLVED**

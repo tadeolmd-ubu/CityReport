@@ -25,7 +25,7 @@ export interface Report {
 }
 
 export interface CreateReportInput {
-  description: string;
+  description?: string;
   photoUrl: string;
   latitude?: number;
   longitude?: number;

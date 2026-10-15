@@ -6,7 +6,7 @@ import type { Role } from "../types";
  */
 export function requireRole(...roles: Role[]) {
   return async (request: FastifyRequest, _reply: FastifyReply) => {
-    const user = (request as { user?: { role: Role } }).user;
+    const user = request.user;
     if (!user || !roles.includes(user.role)) {
       throw Object.assign(new Error("No autorizado"), { statusCode: 403 });
     }
