@@ -11,16 +11,33 @@ const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
 const REMITENTE = env.EMAIL_FROM;
 
-/** Plantilla base del correo de verificación. */
-function plantillaVerificacion(code: string, ttlMinutes: number) {
+/**
+ * Plantilla base del correo de verificación.
+ * `destinatarioReal` solo se usa en modo prueba (override): como todos los
+ * correos van a la misma bandeja, deja visible a qué cuenta pertenece el código.
+ */
+export function plantillaVerificacion(
+  code: string,
+  ttlMinutes: number,
+  destinatarioReal?: string,
+) {
+  const prefijoAsunto = destinatarioReal ? `[PRUEBA ${destinatarioReal}] ` : "";
+  const notaTexto = destinatarioReal
+    ? `\n\nNota de prueba: este código corresponde a ${destinatarioReal}.`
+    : "";
+  const notaHtml = destinatarioReal
+    ? `<p style="color:#999;font-size:12px;margin:16px 0 0">Nota de prueba: este código corresponde a ${destinatarioReal}.</p>`
+    : "";
+
   return {
-    subject: `${code} es tu código de verificación · CityReport`,
-    text: [
-      `Tu código de verificación es: ${code}`,
-      "",
-      `Vence en ${ttlMinutes} minutos.`,
-      "Si no solicitaste este código, ignora este correo.",
-    ].join("\n"),
+    subject: `${prefijoAsunto}${code} es tu código de verificación · CityReport`,
+    text:
+      [
+        `Tu código de verificación es: ${code}`,
+        "",
+        `Vence en ${ttlMinutes} minutos.`,
+        "Si no solicitaste este código, ignora este correo.",
+      ].join("\n") + notaTexto,
     html: `
       <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;padding:24px">
         <h2 style="margin:0 0 8px">CityReport</h2>
@@ -29,6 +46,7 @@ function plantillaVerificacion(code: string, ttlMinutes: number) {
         <p style="color:#666;font-size:14px;margin:0">
           Vence en ${ttlMinutes} minutos. Si no solicitaste este código, ignora este correo.
         </p>
+        ${notaHtml}
       </div>
     `.trim(),
   };
@@ -49,8 +67,17 @@ export async function sendVerificationCode(
     return;
   }
 
-  const destino = env.VERIFICATION_EMAIL_OVERRIDE ?? to;
-  const { subject, text, html } = plantillaVerificacion(code, ttlMinutes);
+  const override = env.VERIFICATION_EMAIL_OVERRIDE;
+  const destino = override ?? to;
+  // En modo prueba redirigimos a tu correo, pero dejamos visible el destinatario
+  // real para saber a qué cuenta pertenece cada código.
+  const destinatarioReal = override && override !== to ? to : undefined;
+
+  const { subject, text, html } = plantillaVerificacion(
+    code,
+    ttlMinutes,
+    destinatarioReal,
+  );
 
   const { error } = await resend.emails.send({
     from: REMITENTE,
