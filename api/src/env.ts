@@ -8,8 +8,11 @@ const envSchema = z.object({
   DIRECT_URL: z.string().url().optional(),
   PORT: z.coerce.number().default(3000),
   JWT_SECRET: z.string().min(16),
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+
+  // Supabase (solo Storage de fotos). Opcional: aún no se usa en el código, así
+  // que la API debe poder arrancar sin estos valores.
+  SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
   SUPABASE_STORAGE_BUCKET: z.string().default("report-photos"),
 
   // Resend (envío de correo). Opcional para poder arrancar sin configurarlo:
