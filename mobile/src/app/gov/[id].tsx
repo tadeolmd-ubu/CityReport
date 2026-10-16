@@ -8,7 +8,6 @@ import { Pressable, Text, View } from "react-native";
 import { assignReport, getReport, listWorkers } from "@/api/endpoints";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Screen } from "@/components/ui/Screen";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAppTheme } from "@/theme/useAppTheme";
@@ -150,14 +149,6 @@ export default function GovReportDetail() {
               );
             })}
           </View>
-
-          <Input
-            label="O pega el ID del trabajador"
-            placeholder="ID del trabajador"
-            autoCapitalize="none"
-            value={workerId}
-            onChangeText={setWorkerId}
-          />
 
           {error ? <Text className="text-danger text-sm">{error}</Text> : null}
 
