@@ -7,8 +7,7 @@ import { Camera, ImageIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { createReport, listCategories } from "@/api/endpoints";
-import { simulatedPhotoUrl } from "@/core/photos";
+import { createReport, listCategories, uploadPhoto } from "@/api/endpoints";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -39,6 +38,31 @@ export default function NewReport() {
     if (!result.canceled) setPhoto(result.assets[0]);
   }
 
+  /**
+   * Pide permiso de ubicación y devuelve las coordenadas actuales. Si el usuario
+   * lo niega o falla la lectura, devuelve null: la ubicación es opcional, así que
+   * el reporte se sube igual sin latitud/longitud.
+   */
+  async function currentCoords(): Promise<{
+    latitude: number;
+    longitude: number;
+  } | null> {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") return null;
+
+      const position =
+        (await Location.getLastKnownPositionAsync()) ??
+        (await Location.getCurrentPositionAsync({}));
+      return {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async function onSubmit() {
     if (!photo) {
       setError("Adjunta una foto para continuar");
@@ -47,12 +71,12 @@ export default function NewReport() {
     setLoading(true);
     setError(null);
     try {
-      const location = await Location.getCurrentPositionAsync();
+      const uploaded = await uploadPhoto(photo);
+      const coords = await currentCoords();
       await createReport({
         description,
-        photoUrl: simulatedPhotoUrl(),
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
+        photoUrl: uploaded.url,
+        ...(coords ?? {}),
         ...(categoriaId ? { categoriaId } : {}),
       });
       router.replace("/citizen");

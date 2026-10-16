@@ -6,8 +6,7 @@ import { Camera, ImageIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { getReport, resolveReport } from "@/api/endpoints";
-import { simulatedPhotoUrl } from "@/core/photos";
+import { getReport, resolveReport, uploadPhoto } from "@/api/endpoints";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -34,10 +33,12 @@ export default function WorkerReportDetail() {
   });
 
   const resolve = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      if (!photo) throw new Error("Se requiere una foto como evidencia");
+      const uploaded = await uploadPhoto(photo);
       const resolutionNotes = notes.trim();
       return resolveReport(id, {
-        evidencePhotoUrl: simulatedPhotoUrl(),
+        evidencePhotoUrl: uploaded.url,
         // La API exige ≥1 carácter si se envía: la omitimos cuando está vacío.
         ...(resolutionNotes ? { resolutionNotes } : {}),
       });

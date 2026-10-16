@@ -12,6 +12,7 @@ import type { LucideIcon } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
 import { Logo } from "@/components/Logo";
+import { LogoutButton } from "@/components/LogoutButton";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 type NavItem = { href: Href; label: string; icon: LucideIcon };
@@ -122,6 +123,10 @@ export function AppSidebar({ open, onClose }: AppSidebarProps) {
               </Link>
             );
           })}
+        </View>
+
+        <View className="mt-auto">
+          <LogoutButton variant="row" />
         </View>
       </View>
     </View>

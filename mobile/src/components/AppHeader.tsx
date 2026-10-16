@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Logo } from "@/components/Logo";
+import { LogoutButton } from "@/components/LogoutButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAppTheme } from "@/theme/useAppTheme";
 
@@ -43,6 +44,7 @@ export function AppHeader({ title, subtitle, backHref, action }: AppHeaderProps)
 
       {action}
       <ThemeToggle />
+      <LogoutButton />
     </View>
   );
 }
