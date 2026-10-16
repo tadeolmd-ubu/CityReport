@@ -245,3 +245,221 @@ export async function resolveReport(
     return { ...result, description: result.description ?? "" };
   });
 }
+
+type ReadableReport = {
+  createdById: string;
+  assignedToId: string | null;
+};
+
+function assertCanReadReport(
+  report: ReadableReport,
+  actor: Actor,
+  allowAssignedWorker = true,
+) {
+  const isGovernment = actor.role === "GOVERNMENT";
+  const isOwner = report.createdById === actor.id;
+  const isAssignedWorker =
+    allowAssignedWorker &&
+    actor.role === "WORKER" &&
+    report.assignedToId === actor.id;
+
+  if (!isGovernment && !isOwner && !isAssignedWorker) {
+    throw new ReportError(
+      "No tienes permiso para consultar este reporte",
+      "FORBIDDEN",
+    );
+  }
+}
+
+/** Usuario público que se expone en las respuestas de reportes (sin datos sensibles). */
+export interface ReportUserSummary {
+  id: string;
+  fullName: string;
+}
+
+/** Detalle completo de un reporte: GET /reports/:id. */
+export interface ReportDetail {
+  id: string;
+  description: string;
+  photoUrl: string;
+  latitude: number | null;
+  longitude: number | null;
+  status: ReportStatus;
+  categoriaId: string | null;
+  areaId: string | null;
+  createdById: string;
+  assignedToId: string | null;
+  assignedAt: Date | null;
+  evidencePhotoUrl: string | null;
+  resolutionNotes: string | null;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  createdBy: ReportUserSummary;
+  assignedTo: ReportUserSummary | null;
+  categoria: { identificador: string; nombre: string } | null;
+  area: { identificador: string; nombre: string } | null;
+  estadoActual: { codigo: ReportStatus; nombre: string };
+}
+
+// GET /reports/:id
+export async function getReportById(
+  id: string,
+  actor: Actor,
+): Promise<ReportDetail> {
+  const report = await prisma.report.findUnique({
+    where: { id },
+    include: {
+      createdBy: {
+        select: {
+          id: true,
+          fullName: true,
+        },
+      },
+      assignedTo: {
+        select: {
+          id: true,
+          fullName: true,
+        },
+      },
+      categoria: {
+        select: {
+          identificador: true,
+          nombre: true,
+        },
+      },
+      area: {
+        select: {
+          identificador: true,
+          nombre: true,
+        },
+      },
+      estadoActual: {
+        select: {
+          codigo: true,
+          nombre: true,
+        },
+      },
+    },
+  });
+
+  if (!report) {
+    throw new ReportError("Reporte no encontrado", "NOT_FOUND");
+  }
+
+  assertCanReadReport(report, actor);
+
+  return {
+    ...report,
+    description: report.description ?? "",
+  };
+}
+
+/** Un cambio de estado del reporte: GET /reports/:id/history. */
+export interface ReportHistoryEntry {
+  identificador: string;
+  estadoAnterior: ReportStatus | null;
+  estadoNuevo: ReportStatus;
+  comentario: string | null;
+  fechaCreacion: Date;
+  autor: (ReportUserSummary & { role: Role }) | null;
+}
+
+export interface ReportHistoryResponse {
+  data: ReportHistoryEntry[];
+}
+
+// GET /reports/:id/history
+export async function getReportHistory(
+  id: string,
+  actor: Actor,
+): Promise<ReportHistoryResponse> {
+  const report = await prisma.report.findUnique({
+    where: { id },
+    select: {
+      createdById: true,
+      assignedToId: true,
+      historial: {
+        orderBy: [{ fechaCreacion: "asc" }, { identificador: "asc" }],
+        select: {
+          identificador: true,
+          estadoAnterior: true,
+          estadoNuevo: true,
+          comentario: true,
+          fechaCreacion: true,
+          autor: {
+            select: {
+              id: true,
+              fullName: true,
+              role: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!report) {
+    throw new ReportError("Reporte no encontrado", "NOT_FOUND");
+  }
+
+  // Estar asignado no concede acceso al historial.
+  assertCanReadReport(report, actor, false);
+
+  return {
+    data: report.historial,
+  };
+}
+
+/** Una foto del reporte: GET /reports/:id/photos. */
+export interface ReportPhoto {
+  identificador: string;
+  direccionArchivo: string;
+  tipoContenido: string | null;
+  tamanoBytes: string | null;
+  esEvidencia: boolean;
+  fechaCreacion: Date;
+}
+
+export interface ReportPhotosResponse {
+  data: ReportPhoto[];
+}
+
+// GET /reports/:id/photos
+export async function getReportPhotos(
+  id: string,
+  actor: Actor,
+): Promise<ReportPhotosResponse> {
+  const report = await prisma.report.findUnique({
+    where: { id },
+    select: {
+      createdById: true,
+      assignedToId: true,
+      fotos: {
+        orderBy: [{ fechaCreacion: "asc" }, { identificador: "asc" }],
+        select: {
+          identificador: true,
+          direccionArchivo: true,
+          tipoContenido: true,
+          tamanoBytes: true,
+          esEvidencia: true,
+          fechaCreacion: true,
+        },
+      },
+    },
+  });
+
+  if (!report) {
+    throw new ReportError("Reporte no encontrado", "NOT_FOUND");
+  }
+
+  assertCanReadReport(report, actor);
+
+  return {
+    data: report.fotos.map((foto) => ({
+      ...foto,
+      // Prisma devuelve BigInt; JSON no puede serializarlo directamente.
+      tamanoBytes: foto.tamanoBytes?.toString() ?? null,
+    })),
+  };
+}

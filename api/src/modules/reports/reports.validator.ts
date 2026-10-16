@@ -11,7 +11,7 @@ const photoUrlSchema = z.url({
   { error: "La URL debe usar HTTP o HTTPS" },
 );
 
-// Parámetros de /reports/:id/assign y /reports/:id/resolve
+// Parámetros de las rutas /reports/:id y sus subrutas
 export const reportParamsSchema = z.object({
   id: uuidSchema,
 });
