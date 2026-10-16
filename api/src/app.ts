@@ -4,6 +4,7 @@ import multipart from "@fastify/multipart";
 
 import { registerErrorHandler } from "./shared/middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
+import { catalogRoutes } from "./modules/catalog/catalog.routes";
 import { reportRoutes } from "./modules/reports/reports.routes";
 import { userRoutes } from "./modules/users/users.routes";
 
@@ -25,6 +26,8 @@ export async function buildApp() {
   await app.register(authRoutes, { prefix: "/auth" });
   await app.register(reportRoutes, { prefix: "/reports" });
   await app.register(userRoutes, { prefix: "/users" });
+  // Catálogos en la raíz: /areas, /categories, /estados (sin prefijo).
+  await app.register(catalogRoutes);
 
   return app;
 }
