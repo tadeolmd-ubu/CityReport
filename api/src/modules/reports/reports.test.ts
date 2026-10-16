@@ -3,12 +3,16 @@ import { afterEach, mock as nodeMock, test } from "node:test";
 import Fastify from "fastify";
 import { prisma } from "../../prisma";
 import { registerErrorHandler } from "../../shared/middleware/errorHandler";
+import { signToken } from "../../shared/jwt";
 import type { Role } from "../../shared/types";
 import { reportRoutes } from "./reports.routes";
 import {
   assignReport,
   canTransition,
   createReport,
+  getReportById,
+  getReportHistory,
+  getReportPhotos,
   listAssignedReports,
   listMyReports,
   resolveReport,
@@ -219,40 +223,109 @@ test("rutas: permisos, errores de validación y respuestas de dominio", async (t
   const app = Fastify();
   t.after(() => app.close());
   registerErrorHandler(app);
-  // Identidad simulada SOLO en pruebas; no valida JWT ni modifica el middleware.
-  app.addHook("onRequest", async (request) => {
-    const role = request.headers["x-test-role"];
-    if (role === "CITIZEN" || role === "WORKER" || role === "GOVERNMENT") {
-      const ids: Record<Role, string> = { CITIZEN: citizenId, WORKER: workerId, GOVERNMENT: governmentId };
-      request.user = { id: ids[role], role };
-    }
-  });
   await app.register(reportRoutes, { prefix: "/reports" });
-  const headers = { authorization: "Bearer test", "x-test-role": "CITIZEN" };
+
+  // Tokens reales firmados con el secreto de prueba: authenticate valida claims.
+  const ids: Record<Role, string> = { CITIZEN: citizenId, WORKER: workerId, GOVERNMENT: governmentId };
+  const authHeaders = (role: Role) => ({ authorization: `Bearer ${signToken({ id: ids[role], role })}` });
+  const headers = authHeaders("CITIZEN");
+
   assert.equal((await app.inject({ method: "POST", url: "/reports", payload: { photoUrl } })).statusCode, 401);
   assert.equal((await app.inject({ method: "GET", url: "/reports", headers })).statusCode, 403);
   const invalid = await app.inject({ method: "POST", url: "/reports", headers, payload: { photoUrl: "invalid" } });
   assert.equal(invalid.statusCode, 400);
   assert.ok(invalid.json().details.length > 0);
   assert.equal((await app.inject({ method: "GET", url: "/reports/mine?page=0", headers })).statusCode, 400);
-  assert.equal((await app.inject({ method: "PATCH", url: "/reports/invalid/assign", headers: { ...headers, "x-test-role": "GOVERNMENT" }, payload: { assignedToId: workerId } })).statusCode, 400);
+  assert.equal((await app.inject({ method: "PATCH", url: "/reports/invalid/assign", headers: authHeaders("GOVERNMENT"), payload: { assignedToId: workerId } })).statusCode, 400);
 
   mockTransaction();
   mock.method(prisma.report, "create", async () => report());
   assert.equal((await app.inject({ method: "POST", url: "/reports", headers, payload: { photoUrl } })).statusCode, 201);
   mock.method(prisma.report, "findMany", async () => [report()]);
   mock.method(prisma.report, "count", async () => 1);
-  for (const [url, role] of [["/reports/mine", "CITIZEN"], ["/reports", "GOVERNMENT"], ["/reports/assigned", "WORKER"]]) {
-    const response = await app.inject({ method: "GET", url, headers: { ...headers, "x-test-role": role } });
+  for (const [url, role] of [["/reports/mine", "CITIZEN"], ["/reports", "GOVERNMENT"], ["/reports/assigned", "WORKER"]] as const) {
+    const response = await app.inject({ method: "GET", url, headers: authHeaders(role) });
     assert.equal(response.statusCode, 200);
     assert.equal(response.json().total, 1);
   }
 
   const lookup = mock.method(prisma.report, "findUnique", async () => null);
-  const resolveRequest = { method: "POST", url: `/reports/${reportId}/resolve`, headers: { ...headers, "x-test-role": "WORKER" }, payload: { evidencePhotoUrl: photoUrl } } as const;
+  const resolveRequest = { method: "POST", url: `/reports/${reportId}/resolve`, headers: authHeaders("WORKER"), payload: { evidencePhotoUrl: photoUrl } } as const;
   assert.equal((await app.inject(resolveRequest)).statusCode, 404);
   lookup.mock.mockImplementation(async () => report("RESOLVED"));
   assert.equal((await app.inject(resolveRequest)).statusCode, 409);
   mock.method(prisma.categoria, "findUnique", async () => null);
   assert.equal((await app.inject({ method: "POST", url: "/reports", headers, payload: { photoUrl, categoriaId: categoryId } })).statusCode, 400);
+});
+
+test("detalle: permite dueño, gobierno y trabajador asignado", async () => {
+  mock.method(prisma.report, "findUnique", async () => report("ASSIGNED"));
+
+  for (const actor of [citizen, government, worker]) {
+    const result = await getReportById(reportId, actor);
+    assert.equal(result.id, reportId);
+    assert.equal(result.description, "");
+  }
+
+  await assert.rejects(getReportById(reportId, { id: governmentId, role: "CITIZEN" }), { code: "FORBIDDEN" });
+  await assert.rejects(getReportById(reportId, { id: governmentId, role: "WORKER" }), { code: "FORBIDDEN" });
+});
+
+test("historial: permite dueño y gobierno, no trabajador asignado", async () => {
+  mock.method(prisma.report, "findUnique", async () => ({ ...report("ASSIGNED"), historial: [] }));
+
+  for (const actor of [citizen, government]) {
+    assert.deepEqual(await getReportHistory(reportId, actor), { data: [] });
+  }
+
+  await assert.rejects(getReportHistory(reportId, worker), { code: "FORBIDDEN" });
+  await assert.rejects(getReportHistory(reportId, { id: workerId, role: "CITIZEN" }), { code: "FORBIDDEN" });
+});
+
+test("fotos: valida acceso y convierte BigInt a string", async () => {
+  mock.method(prisma.report, "findUnique", async () => ({
+    ...report("ASSIGNED"),
+    fotos: [{
+      identificador: categoryId,
+      direccionArchivo: photoUrl,
+      tipoContenido: "image/jpeg",
+      tamanoBytes: BigInt(1024),
+      esEvidencia: false,
+      fechaCreacion: new Date(),
+    }],
+  }));
+
+  for (const actor of [citizen, government, worker]) {
+    const result = await getReportPhotos(reportId, actor);
+    assert.equal(result.data[0].tamanoBytes, "1024");
+    assert.doesNotThrow(() => JSON.stringify(result));
+  }
+
+  await assert.rejects(getReportPhotos(reportId, { id: governmentId, role: "WORKER" }), { code: "FORBIDDEN" });
+});
+
+test("consultas de reporte: devuelven NOT_FOUND si no existe", async () => {
+  mock.method(prisma.report, "findUnique", async () => null);
+
+  for (const read of [getReportById, getReportHistory, getReportPhotos]) {
+    await assert.rejects(read(reportId, government), { code: "NOT_FOUND" });
+  }
+});
+
+test("rutas: detalle, historial y fotos exigen autenticación y UUID válido", async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  registerErrorHandler(app);
+  await app.register(reportRoutes, { prefix: "/reports" });
+
+  const headers = { authorization: `Bearer ${signToken({ id: citizenId, role: "CITIZEN" })}` };
+
+  assert.equal((await app.inject({ method: "GET", url: `/reports/${reportId}` })).statusCode, 401);
+  assert.equal((await app.inject({ method: "GET", url: "/reports/not-a-uuid", headers })).statusCode, 400);
+
+  mock.method(prisma.report, "findUnique", async () => ({ ...report("ASSIGNED"), historial: [], fotos: [] }));
+  for (const path of ["", "/history", "/photos"]) {
+    const response = await app.inject({ method: "GET", url: `/reports/${reportId}${path}`, headers });
+    assert.equal(response.statusCode, 200);
+  }
 });

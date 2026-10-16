@@ -5,6 +5,9 @@ import { requireRole } from "../../shared/middleware/requireRole";
 import {
   assignReport,
   createReport,
+  getReportById,
+  getReportHistory,
+  getReportPhotos,
   listAllReports,
   listAssignedReports,
   listMyReports,
@@ -31,6 +34,9 @@ function getActor(request: FastifyRequest) {
  * - POST  /reports                (CITIZEN)      crear reporte
  * - GET   /reports/mine           (CITIZEN)      mis reportes
  * - GET   /reports                (GOVERNMENT)   listar todos, con filtros
+ * - GET   /reports/:id            (dueño/GOV/WORKER asignado) detalle
+ * - GET   /reports/:id/history    (dueño/GOV)    historial de estados
+ * - GET   /reports/:id/photos     (dueño/GOV/WORKER asignado) fotos
  * - PATCH /reports/:id/assign     (GOVERNMENT)   asignar a un trabajador
  * - GET   /reports/assigned       (WORKER)       mis asignaciones
  * - POST  /reports/:id/resolve    (WORKER)       subir evidencia y resolver
@@ -96,6 +102,22 @@ export async function reportRoutes(app: FastifyInstance) {
       return listAssignedReports(query, getActor(request));
     },
   );
+
+  // El control de acceso vive en el servicio (dueño, gobierno o trabajador asignado).
+  app.get("/:id", { preHandler: [authenticate] }, async (request) => {
+    const { id } = reportParamsSchema.parse(request.params);
+    return getReportById(id, getActor(request));
+  });
+
+  app.get("/:id/history", { preHandler: [authenticate] }, async (request) => {
+    const { id } = reportParamsSchema.parse(request.params);
+    return getReportHistory(id, getActor(request));
+  });
+
+  app.get("/:id/photos", { preHandler: [authenticate] }, async (request) => {
+    const { id } = reportParamsSchema.parse(request.params);
+    return getReportPhotos(id, getActor(request));
+  });
 
   app.patch(
     "/:id/assign",
