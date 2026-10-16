@@ -9,7 +9,6 @@ import { api } from "@/api/client";
 import type { Report } from "@/core/types";
 import { findMockReport } from "@/core/mocks";
 import { simulatedPhotoUrl } from "@/core/photos";
-import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -38,7 +37,7 @@ export default function WorkerReportDetail() {
 
   async function onResolve() {
     if (!photo) {
-      setError("Evidence photo is required");
+      setError("Se requiere una foto como evidencia");
       return;
     }
     setLoading(true);
@@ -53,16 +52,14 @@ export default function WorkerReportDetail() {
       });
       router.replace("/worker");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resolve the report");
+      setError(err instanceof Error ? err.message : "No se pudo resolver el reporte");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Screen scroll>
-      <AppHeader title="Resolve report" subtitle="Worker" backHref="/worker" />
-
+    <Screen scroll title="Resolver reporte" subtitle="Trabajador" backHref="/worker">
       {report ? (
         <Card className="gap-3">
           <View className="flex-row items-center justify-between">
@@ -90,17 +87,17 @@ export default function WorkerReportDetail() {
             <View className="h-12 w-12 items-center justify-center rounded-full bg-surface-muted">
               <Camera size={22} color={colors.textMuted} />
             </View>
-            <Text className="text-text font-semibold">Add evidence</Text>
+            <Text className="text-text font-semibold">Agregar evidencia</Text>
             <Text className="text-text-muted text-xs">
-              Photo proof of the resolved issue
+              Foto como comprobante del problema resuelto
             </Text>
           </Card>
         )}
       </Pressable>
 
       <Input
-        label="Resolution notes"
-        placeholder="What did you do to fix it?"
+        label="Notas de resolución"
+        placeholder="¿Qué hiciste para resolverlo?"
         multiline
         numberOfLines={4}
         className="min-h-24"
@@ -115,7 +112,7 @@ export default function WorkerReportDetail() {
           onPress={pickPhoto}
           icon={<ImageIcon size={18} color={colors.text} />}
         >
-          {photo ? "Change evidence" : "Add evidence"}
+          {photo ? "Cambiar evidencia" : "Agregar evidencia"}
         </Button>
 
         <Button
@@ -125,7 +122,7 @@ export default function WorkerReportDetail() {
           loading={loading}
           onPress={onResolve}
         >
-          {loading ? "Sending…" : "Mark as resolved"}
+          {loading ? "Enviando…" : "Marcar como resuelto"}
         </Button>
       </View>
 

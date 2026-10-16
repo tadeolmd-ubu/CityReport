@@ -1,19 +1,21 @@
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react-native";
-import { FlatList, Text } from "react-native";
+import { FlatList, Text, useWindowDimensions } from "react-native";
 
 import { api } from "@/api/client";
 import type { Report } from "@/core/types";
 import { mockReports } from "@/core/mocks";
-import { AppHeader } from "@/components/AppHeader";
 import { EmptyState } from "@/components/EmptyState";
 import { ReportCard } from "@/components/ReportCard";
+import { ReportStats } from "@/components/ReportStats";
 import { Screen } from "@/components/ui/Screen";
 
 /** Assigned reports (WORKER). Endpoint: GET /reports/assigned */
 export default function WorkerHome() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
   const { data, isLoading, error } = useQuery({
     queryKey: ["reports", "assigned"],
     queryFn: () => api<Report[]>("/reports/assigned"),
@@ -24,17 +26,20 @@ export default function WorkerHome() {
     data ?? (!isLoading ? mockReports.filter((r) => r.status === "ASSIGNED") : []);
 
   return (
-    <Screen>
-      <AppHeader title="Assigned reports" subtitle="Worker" />
+    <Screen title="Reportes asignados" subtitle="Trabajador">
+      <ReportStats reports={reports} />
 
       {error ? (
         <Text className="text-warning text-xs">
-          Backend offline — showing demo data.
+          Sin conexión con el backend — mostrando datos de ejemplo.
         </Text>
       ) : null}
 
       <FlatList
+        key={columns}
         data={reports}
+        numColumns={columns}
+        columnWrapperClassName={columns > 1 ? "gap-3" : undefined}
         keyExtractor={(item) => item.id}
         contentContainerClassName="gap-3 pb-8"
         showsVerticalScrollIndicator={false}
@@ -42,8 +47,8 @@ export default function WorkerHome() {
           isLoading ? null : (
             <EmptyState
               icon={ClipboardList}
-              title="Nothing assigned"
-              description="Reports assigned to you will show up here."
+              title="Nada asignado"
+              description="Los reportes asignados a ti aparecerán aquí."
             />
           )
         }

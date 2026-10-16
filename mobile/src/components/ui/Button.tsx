@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, Text } from "react-native";
 import type { PressableProps } from "react-native";
 
+import { useAppTheme } from "@/theme/useAppTheme";
+
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
@@ -17,7 +19,7 @@ type ButtonProps = Omit<PressableProps, "children"> & {
 const CONTAINER: Record<Variant, string> = {
   primary: "bg-primary border border-primary",
   secondary: "bg-secondary border border-secondary",
-  outline: "bg-transparent border border-border",
+  outline: "bg-surface border border-border",
   ghost: "bg-transparent border border-transparent",
   danger: "bg-danger border border-danger",
 };
@@ -31,7 +33,7 @@ const LABEL: Record<Variant, string> = {
 };
 
 const SIZE_CONTAINER: Record<Size, string> = {
-  sm: "px-3 py-2 rounded-lg",
+  sm: "px-3.5 py-2 rounded-lg",
   md: "px-4 py-3 rounded-xl",
   lg: "px-6 py-4 rounded-xl",
 };
@@ -54,7 +56,17 @@ export function Button({
   className,
   ...props
 }: ButtonProps) {
+  const { colors } = useAppTheme();
   const isDisabled = disabled || loading;
+
+  const spinnerColor =
+    variant === "primary"
+      ? colors.primaryForeground
+      : variant === "secondary"
+        ? colors.secondaryForeground
+        : variant === "danger"
+          ? "#FFFFFF"
+          : colors.primary;
 
   return (
     <Pressable
@@ -67,10 +79,7 @@ export function Button({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator
-          size="small"
-          color={variant === "primary" ? "#F5F5F5" : "#7A1738"}
-        />
+        <ActivityIndicator size="small" color={spinnerColor} />
       ) : (
         icon
       )}

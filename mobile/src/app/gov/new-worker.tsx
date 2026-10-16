@@ -6,7 +6,6 @@ import { Pressable, Text } from "react-native";
 import { api } from "@/api/client";
 import type { CreateWorkerInput, User as Worker } from "@/core/types";
 import { createDemoWorker } from "@/core/demoWorkers";
-import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -57,9 +56,7 @@ export default function NewWorker() {
 
   if (created) {
     return (
-      <Screen scroll>
-        <AppHeader title="Nuevo trabajador" subtitle="Gobierno" backHref="/gov" />
-
+      <Screen scroll title="Nuevo trabajador" subtitle="Gobierno" backHref="/gov">
         <Card elevated className="gap-1.5">
           <Text className="text-text text-base font-semibold">Trabajador creado</Text>
           <Text className="text-text text-sm font-medium">{created.fullName}</Text>
@@ -94,9 +91,7 @@ export default function NewWorker() {
   }
 
   return (
-    <Screen scroll>
-      <AppHeader title="Nuevo trabajador" subtitle="Gobierno" backHref="/gov" />
-
+    <Screen scroll title="Nuevo trabajador" subtitle="Gobierno" backHref="/gov">
       <Text className="text-text-muted text-sm">
         Crea la cuenta de un trabajador para asignarle reportes.
       </Text>
