@@ -54,3 +54,13 @@ export interface LoginResponse {
   token: string;
   user: User;
 }
+
+/** POST /auth/forgot-password: siempre responde igual (no revela si el correo existe). */
+export interface ForgotPasswordResponse {
+  sent: true;
+}
+
+/** POST /auth/reset-password: el token se consumió y la contraseña cambió. */
+export interface ResetPasswordResponse {
+  reset: true;
+}

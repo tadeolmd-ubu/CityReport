@@ -34,6 +34,24 @@ export const loginSchema = z
   })
   .strict();
 
+/** POST /auth/forgot-password */
+export const forgotPasswordSchema = z.object({ email }).strict();
+
+/** POST /auth/reset-password */
+export const resetPasswordSchema = z
+  .object({
+    // El token es randomBytes(32) en hex: 64 caracteres.
+    token: z.string().trim().regex(/^[a-f0-9]{64}$/, "Token inválido"),
+    // Mismo límite que register: bcrypt solo usa los primeros 72 bytes.
+    password: z
+      .string()
+      .min(8, "La contraseña debe tener al menos 8 caracteres")
+      .max(72),
+  })
+  .strict();
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 export type ResendInput = z.infer<typeof resendSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -36,7 +36,31 @@ export interface LoginInput {
   password: string;
 }
 
+/** Payload to create an account. Registration always creates a CITIZEN. */
+export interface RegisterInput {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+/** Payload used by GOVERNMENT to create a WORKER account. */
+export interface CreateWorkerInput {
+  fullName: string;
+  email: string;
+  password: string;
+}
+
 export interface LoginResponse {
   token: string;
   user: User;
+}
+
+/** POST /auth/forgot-password: siempre responde igual (no revela si el correo existe). */
+export interface ForgotPasswordResponse {
+  sent: true;
+}
+
+/** POST /auth/reset-password: el token se consumió y la contraseña cambió. */
+export interface ResetPasswordResponse {
+  reset: true;
 }
