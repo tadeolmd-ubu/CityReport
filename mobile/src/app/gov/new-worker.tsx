@@ -1,11 +1,11 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Eye, EyeOff, Lock, Mail, User, UserPlus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text } from "react-native";
 
-import { api } from "@/api/client";
-import type { CreateWorkerInput, User as Worker } from "@/core/types";
-import { createDemoWorker } from "@/core/demoWorkers";
+import { createWorker } from "@/api/endpoints";
+import type { AdminUser, CreateWorkerInput } from "@/core/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -19,39 +19,32 @@ import { useAppTheme } from "@/theme/useAppTheme";
  */
 export default function NewWorker() {
   const { colors } = useAppTheme();
+  const queryClient = useQueryClient();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [created, setCreated] = useState<Worker | null>(null);
+  const [created, setCreated] = useState<AdminUser | null>(null);
 
-  async function onSubmit() {
+  const mutation = useMutation({
+    mutationFn: (payload: CreateWorkerInput) => createWorker(payload),
+    onSuccess: (worker) => {
+      queryClient.invalidateQueries({ queryKey: ["users", "workers"] });
+      setCreated(worker);
+    },
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : "No se pudo crear el trabajador");
+    },
+  });
+
+  function onSubmit() {
     if (!fullName.trim() || !email.trim() || !password) {
       setError("Completa todos los campos");
       return;
     }
-    setLoading(true);
     setError(null);
-    const payload: CreateWorkerInput = { fullName, email, password };
-    try {
-      let worker: Worker;
-      try {
-        worker = await api<Worker>("/users/workers", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-      } catch {
-        // Backend offline: register the worker in the local demo list.
-        worker = createDemoWorker(payload);
-      }
-      setCreated(worker);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo crear el trabajador");
-    } finally {
-      setLoading(false);
-    }
+    mutation.mutate({ fullName, email, password });
   }
 
   if (created) {
@@ -141,11 +134,11 @@ export default function NewWorker() {
           variant="primary"
           size="lg"
           fullWidth
-          loading={loading}
+          loading={mutation.isPending}
           onPress={onSubmit}
           icon={<UserPlus size={18} color={colors.primaryForeground} />}
         >
-          {loading ? "Creando trabajador…" : "Crear trabajador"}
+          {mutation.isPending ? "Creando trabajador…" : "Crear trabajador"}
         </Button>
       </Card>
     </Screen>
