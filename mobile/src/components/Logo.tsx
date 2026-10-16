@@ -13,8 +13,8 @@ type LogoProps = {
 };
 
 /**
- * Brand logo. Swaps between the light and dark artwork based on the active
- * color scheme (system or manual toggle).
+ * Brand logo. Uses the light-colored artwork on dark mode and the
+ * dark-colored artwork on light mode (system or manual toggle).
  */
 export function Logo({
   size = 44,
@@ -24,10 +24,12 @@ export function Logo({
   style,
 }: LogoProps) {
   const { colorScheme } = useColorScheme();
-  const source =
-    colorScheme === "dark"
-      ? require("../../assets/logo/logo-dark.png")
-      : require("../../assets/logo/logo-light.png");
+  const isDark = colorScheme === "dark";
+  // logo-dark.png  = logo de color OSCURO -> va en fondo claro
+  // logo-light.png = logo de color CLARO  → va en fondo oscuro
+  const source = isDark
+    ? require("../../assets/logo/logo-light.png")
+    : require("../../assets/logo/logo-dark.png");
 
   return (
     <View className={`flex-row items-center gap-3 ${className || ""}`}>
