@@ -4,9 +4,8 @@ import { FolderSearch, UserPlus } from "lucide-react-native";
 import { useState } from "react";
 import { FlatList, Pressable, Text, useWindowDimensions } from "react-native";
 
-import { api } from "@/api/client";
-import type { Report, ReportStatus } from "@/core/types";
-import { mockReports } from "@/core/mocks";
+import { listAllReports } from "@/api/endpoints";
+import type { ReportStatus } from "@/core/types";
 import { EmptyState } from "@/components/EmptyState";
 import { ReportCard } from "@/components/ReportCard";
 import { ReportStats } from "@/components/ReportStats";
@@ -33,12 +32,11 @@ export default function GovPanel() {
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["reports", { status: filter }],
-    queryFn: () =>
-      api<Report[]>(filter === "ALL" ? "/reports" : `/reports?status=${filter}`),
+    queryFn: () => listAllReports(filter === "ALL" ? undefined : filter),
     retry: 0,
   });
 
-  const reports = data ?? (!isLoading ? mockReports : []);
+  const reports = data?.data ?? [];
   const filtered = reports.filter((r) => filter === "ALL" || r.status === filter);
 
   return (
@@ -70,7 +68,7 @@ export default function GovPanel() {
 
       {error ? (
         <Text onPress={() => refetch()} className="text-warning text-xs">
-          Sin conexión con el backend — mostrando datos de ejemplo. Toca para reintentar.
+          No pudimos cargar los reportes. Toca para reintentar.
         </Text>
       ) : null}
 

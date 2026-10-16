@@ -2,12 +2,12 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as Location from "expo-location";
 import { router } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { Camera, ImageIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { api } from "@/api/client";
-import type { Report } from "@/core/types";
+import { createReport, listCategories } from "@/api/endpoints";
 import { simulatedPhotoUrl } from "@/core/photos";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -17,15 +17,22 @@ import { useAppTheme } from "@/theme/useAppTheme";
 
 /**
  * Create report (CITIZEN). Endpoint: POST /reports (JSON, PLAN.md F2).
- * The uploaded photo is simulated with a placeholder URL; the local preview is
- * still shown so the flow feels real.
+ * La foto subida se simula con una URL de marcador (plan B); igual se muestra la
+ * vista previa local para que el flujo se sienta real.
  */
 export default function NewReport() {
   const { colors } = useAppTheme();
   const [description, setDescription] = useState("");
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [categoriaId, setCategoriaId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const { data: categorias } = useQuery({
+    queryKey: ["categories"],
+    queryFn: () => listCategories(),
+    retry: 0,
+  });
 
   async function pickPhoto() {
     const result = await ImagePicker.launchImageLibraryAsync({ quality: 0.7 });
@@ -41,14 +48,12 @@ export default function NewReport() {
     setError(null);
     try {
       const location = await Location.getCurrentPositionAsync();
-      await api<Report>("/reports", {
-        method: "POST",
-        body: JSON.stringify({
-          description,
-          photoUrl: simulatedPhotoUrl(),
-          latitude: location.coords.latitude,
-          longitude: location.coords.longitude,
-        }),
+      await createReport({
+        description,
+        photoUrl: simulatedPhotoUrl(),
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+        ...(categoriaId ? { categoriaId } : {}),
       });
       router.replace("/citizen");
     } catch (err) {
@@ -91,6 +96,32 @@ export default function NewReport() {
         onChangeText={setDescription}
         hint="Sé preciso para agilizar la atención."
       />
+
+      <View className="gap-2">
+        <Text className="text-text text-sm font-semibold">Categoría (opcional)</Text>
+        <View className="flex-row flex-wrap gap-2">
+          {(categorias ?? []).map((categoria) => {
+            const active = categoriaId === categoria.id;
+            return (
+              <Pressable
+                key={categoria.id}
+                onPress={() => setCategoriaId(active ? null : categoria.id)}
+                className={`rounded-full border px-3.5 py-2 ${
+                  active ? "border-primary bg-primary" : "border-border bg-surface"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-medium ${
+                    active ? "text-primary-foreground" : "text-text"
+                  }`}
+                >
+                  {categoria.nombre}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
       <View className="gap-2">
         <Button

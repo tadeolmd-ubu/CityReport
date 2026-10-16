@@ -1,11 +1,9 @@
 import { Link, router } from "expo-router";
-import { Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from "lucide-react-native";
+import { Eye, EyeOff, Lock, LogIn, Mail } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from "react-native";
 
-import { api } from "@/api/client";
-import type { LoginResponse } from "@/core/types";
-import { DEMO_ACCOUNTS, demoLogin } from "@/core/demoAuth";
+import { login } from "@/api/endpoints";
 import { homeRouteForRole, saveSession } from "@/session/auth";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -26,18 +24,7 @@ export default function LoginScreen() {
     setLoading(true);
     setError(null);
     try {
-      let session: LoginResponse;
-      try {
-        session = await api<LoginResponse>("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email: nextEmail, password: nextPassword }),
-        });
-      } catch {
-        // Backend offline: fall back to the local demo accounts.
-        const demo = demoLogin(nextEmail, nextPassword);
-        if (!demo) throw new Error("Correo o contraseña incorrectos");
-        session = demo;
-      }
+      const session = await login(nextEmail, nextPassword);
       await saveSession(session);
       router.replace(homeRouteForRole(session.user.role));
     } catch (e) {
@@ -124,32 +111,6 @@ export default function LoginScreen() {
                   </Text>
                 </Pressable>
               </Link>
-            </View>
-
-            <View className="mt-8 gap-2">
-              <View className="flex-row items-center justify-center gap-1.5">
-                <ShieldCheck size={14} color={colors.textMuted} />
-                <Text className="text-text-muted text-xs uppercase tracking-wider">
-                  Cuentas de demostración
-                </Text>
-              </View>
-              <View className="flex-row justify-center gap-2">
-                {DEMO_ACCOUNTS.map((account) => (
-                  <Pressable
-                    key={account.email}
-                    onPress={() => signInWith(account.email, account.password)}
-                    className="rounded-full border border-border bg-surface px-4 py-2"
-                  >
-                    <Text className="text-text text-xs font-medium">
-                      {account.role === "GOVERNMENT"
-                        ? "Gobierno"
-                        : account.role === "WORKER"
-                          ? "Trabajador"
-                          : "Ciudadano"}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
             </View>
           </View>
         </View>

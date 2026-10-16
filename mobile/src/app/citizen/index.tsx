@@ -3,9 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText, Plus } from "lucide-react-native";
 import { FlatList, Text, useWindowDimensions } from "react-native";
 
-import { api } from "@/api/client";
-import type { Report } from "@/core/types";
-import { mockReports } from "@/core/mocks";
+import { listMyReports } from "@/api/endpoints";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { ReportCard } from "@/components/ReportCard";
@@ -18,13 +16,13 @@ export default function CitizenHome() {
   const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["reports", "mine"],
-    queryFn: () => api<Report[]>("/reports/mine"),
+    queryFn: () => listMyReports(),
     retry: 0,
   });
 
-  const reports = data ?? (!isLoading ? mockReports.slice(0, 2) : []);
+  const reports = data?.data ?? [];
 
   return (
     <Screen title="Mis reportes" subtitle="Ciudadano">
@@ -43,8 +41,8 @@ export default function CitizenHome() {
       </Link>
 
       {error ? (
-        <Text className="text-warning text-xs">
-          Sin conexión con el backend — mostrando datos de ejemplo.
+        <Text onPress={() => refetch()} className="text-warning text-xs">
+          No pudimos cargar tus reportes. Toca para reintentar.
         </Text>
       ) : null}
 

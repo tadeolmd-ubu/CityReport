@@ -3,9 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ClipboardList } from "lucide-react-native";
 import { FlatList, Text, useWindowDimensions } from "react-native";
 
-import { api } from "@/api/client";
-import type { Report } from "@/core/types";
-import { mockReports } from "@/core/mocks";
+import { listAssignedReports } from "@/api/endpoints";
 import { EmptyState } from "@/components/EmptyState";
 import { ReportCard } from "@/components/ReportCard";
 import { ReportStats } from "@/components/ReportStats";
@@ -16,22 +14,21 @@ export default function WorkerHome() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const columns = width >= 1280 ? 3 : width >= 768 ? 2 : 1;
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["reports", "assigned"],
-    queryFn: () => api<Report[]>("/reports/assigned"),
+    queryFn: () => listAssignedReports(),
     retry: 0,
   });
 
-  const reports =
-    data ?? (!isLoading ? mockReports.filter((r) => r.status === "ASSIGNED") : []);
+  const reports = data?.data ?? [];
 
   return (
     <Screen title="Reportes asignados" subtitle="Trabajador">
       <ReportStats reports={reports} />
 
       {error ? (
-        <Text className="text-warning text-xs">
-          Sin conexión con el backend — mostrando datos de ejemplo.
+        <Text onPress={() => refetch()} className="text-warning text-xs">
+          No pudimos cargar tus asignaciones. Toca para reintentar.
         </Text>
       ) : null}
 
