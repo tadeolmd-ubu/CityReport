@@ -1,3 +1,5 @@
+import { Platform } from "react-native";
+
 import { api } from "./client";
 import type {
   AdminUser,
@@ -208,6 +210,45 @@ export function createWorker(input: CreateWorkerInput) {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+// ─── Fotos ───────────────────────────────────────────────────────────
+
+/**
+ * Foto lista para subir. Es compatible estructuralmente con `ImagePickerAsset`:
+ * en web trae `file` (File) y en nativo basta con `uri`/`fileName`/`mimeType`.
+ */
+export interface UploadablePhoto {
+  uri: string;
+  fileName?: string | null;
+  mimeType?: string | null;
+  file?: unknown;
+}
+
+export interface UploadedPhoto {
+  url: string;
+  contentType: string;
+  size: number;
+}
+
+/** Sube la imagen a la API y devuelve la URL real donde quedó guardada. */
+export async function uploadPhoto(photo: UploadablePhoto) {
+  const formData = new FormData();
+  const name = photo.fileName ?? `foto-${Date.now()}.jpg`;
+
+  if (Platform.OS === "web") {
+    // En web el asset ya trae un File; el fetch del navegador lo acepta tal cual.
+    const blob = (photo.file as Blob | undefined) ?? (await (await fetch(photo.uri)).blob());
+    formData.append("file", blob, name);
+  } else {
+    // Ojo: el fetch de Expo SDK 57 NO acepta el clásico { uri, name, type } de
+    // React Native ("Unsupported FormDataPart implementation"). Usamos el File de
+    // expo-file-system, que implementa Blob y expone bytes()/name/type.
+    const { File } = await import("expo-file-system");
+    formData.append("file", new File(photo.uri) as unknown as Blob);
+  }
+
+  return api<UploadedPhoto>("/uploads", { method: "POST", body: formData });
 }
 
 // ─── Catálogos ───────────────────────────────────────────────────────

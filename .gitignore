@@ -151,6 +151,9 @@ vite.config.ts.timestamp-*
 # --- Builds / artefactos ---
 web-build/
 
+# --- Fotos subidas (fallback local sin Supabase Storage) ---
+api/var/
+
 # --- Expo / React Native ---
 .expo/
 .expo-shared/
