@@ -22,6 +22,10 @@ const envSchema = z.object({
   // Plan free de Resend: solo puedes enviar a tu propio correo verificado.
   // Si se define, todos los correos van a esta dirección (útil para probar el flujo).
   VERIFICATION_EMAIL_OVERRIDE: z.string().email().optional(),
+
+  // URL base del enlace de recuperación. La app móvil expone el esquema "mobile".
+  // El token se agrega como query: `${PASSWORD_RESET_URL}?token=<token>`.
+  PASSWORD_RESET_URL: z.string().default("mobile://reset-password"),
 });
 
 export const env = envSchema.parse(process.env);

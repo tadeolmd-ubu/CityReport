@@ -93,3 +93,101 @@ export async function sendVerificationCode(
     });
   }
 }
+
+/**
+ * Plantilla del correo de recuperación. El enlace ya viene armado.
+ * `destinatarioReal` solo se usa en modo prueba (override): como todos los
+ * correos van a la misma bandeja, deja visible a qué cuenta pertenece.
+ */
+export function plantillaRecuperacion(
+  enlace: string,
+  ttlMinutes: number,
+  destinatarioReal?: string,
+) {
+  const prefijoAsunto = destinatarioReal ? `[PRUEBA ${destinatarioReal}] ` : "";
+  const notaTexto = destinatarioReal
+    ? `\n\nNota de prueba: este correo corresponde a ${destinatarioReal}.`
+    : "";
+  const notaHtml = destinatarioReal
+    ? `<p style="color:#999;font-size:12px;margin:16px 0 0">Nota de prueba: este correo corresponde a ${destinatarioReal}.</p>`
+    : "";
+
+  return {
+    subject: `${prefijoAsunto}Recupera tu contraseña · CityReport`,
+    text:
+      [
+        "Recibimos una solicitud para restablecer tu contraseña.",
+        "",
+        "Abre este enlace para crear una nueva:",
+        enlace,
+        "",
+        `El enlace vence en ${ttlMinutes} minutos.`,
+        "Si no lo solicitaste, ignora este correo: tu contraseña no cambia.",
+      ].join("\n") + notaTexto,
+    html: `
+      <div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:auto;padding:24px">
+        <h2 style="margin:0 0 8px">CityReport</h2>
+        <p style="color:#444;margin:0 0 24px">
+          Recibimos una solicitud para restablecer tu contraseña.
+        </p>
+        <p style="margin:0 0 24px">
+          <a href="${enlace}" style="background:#2563eb;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;display:inline-block">
+            Crear nueva contraseña
+          </a>
+        </p>
+        <p style="color:#666;font-size:14px;margin:0 0 8px">
+          El enlace vence en ${ttlMinutes} minutos.
+        </p>
+        <p style="color:#666;font-size:14px;margin:0">
+          Si no lo solicitaste, ignora este correo: tu contraseña no cambia.
+        </p>
+        ${notaHtml}
+      </div>
+    `.trim(),
+  };
+}
+
+/**
+ * Envía el enlace de recuperación de contraseña.
+ * Igual que el correo de verificación: sin API key se loguea (dev); con
+ * VERIFICATION_EMAIL_OVERRIDE todo va a esa dirección.
+ */
+export async function sendPasswordReset(
+  to: string,
+  token: string,
+  ttlMinutes = 30,
+): Promise<void> {
+  const enlace = `${env.PASSWORD_RESET_URL}?token=${encodeURIComponent(token)}`;
+
+  if (!resend) {
+    // Sin API key no fallamos la solicitud: dejamos el enlace en el log (dev).
+    console.warn(`[mail] RESEND_API_KEY no configurada. Enlace para ${to}: ${enlace}`);
+    return;
+  }
+
+  const override = env.VERIFICATION_EMAIL_OVERRIDE;
+  const destino = override ?? to;
+  // En modo prueba redirigimos a tu correo, pero dejamos visible el destinatario
+  // real para saber a qué cuenta pertenece cada enlace.
+  const destinatarioReal = override && override !== to ? to : undefined;
+
+  const { subject, text, html } = plantillaRecuperacion(
+    enlace,
+    ttlMinutes,
+    destinatarioReal,
+  );
+
+  const { error } = await resend.emails.send({
+    from: REMITENTE,
+    to: destino,
+    subject,
+    text,
+    html,
+  });
+
+  if (error) {
+    throw Object.assign(new Error(`No se pudo enviar el correo: ${error.message}`), {
+      statusCode: 502,
+    });
+  }
+}
