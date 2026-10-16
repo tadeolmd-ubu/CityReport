@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Text, TextInput, View } from "react-native";
 import type { TextInputProps } from "react-native";
 
+import { useAppTheme } from "@/theme/useAppTheme";
+
 type InputProps = TextInputProps & {
   label?: string;
   hint?: string;
@@ -24,6 +26,7 @@ export function Input({
   onBlur,
   ...props
 }: InputProps) {
+  const { colors } = useAppTheme();
   const [focused, setFocused] = useState(false);
 
   const border = error
@@ -44,7 +47,7 @@ export function Input({
         {leftIcon}
         <TextInput
           className="flex-1 py-3 text-[15px] text-text"
-          placeholderTextColor="#9A9AA0"
+          placeholderTextColor={colors.textMuted}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

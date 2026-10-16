@@ -8,7 +8,6 @@ import { api } from "@/api/client";
 import type { Report, User } from "@/core/types";
 import { findMockReport } from "@/core/mocks";
 import { listDemoWorkers } from "@/core/demoWorkers";
-import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -40,16 +39,14 @@ export default function GovReportDetail() {
       });
       router.replace("/gov");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not assign the report");
+      setError(err instanceof Error ? err.message : "No se pudo asignar el reporte");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Screen scroll>
-      <AppHeader title="Detalle del reporte" subtitle="Gobierno" backHref="/gov" />
-
+    <Screen scroll title="Detalle del reporte" subtitle="Gobierno" backHref="/gov">
       {report ? (
         <Card className="gap-3">
           <Image
@@ -78,16 +75,16 @@ export default function GovReportDetail() {
         </Card>
       ) : (
         <Card>
-          <Text className="text-text-muted">Report not found.</Text>
+          <Text className="text-text-muted">Reporte no encontrado.</Text>
         </Card>
       )}
 
       <View className="gap-1">
         <Text className="text-text text-base font-semibold">
-          Assign to a worker
+          Asignar a un trabajador
         </Text>
         <Text className="text-text-muted text-xs">
-          Pick who will handle this report.
+          Elige quién atenderá este reporte.
         </Text>
       </View>
 
@@ -126,8 +123,8 @@ export default function GovReportDetail() {
       </View>
 
       <Input
-        label="Or paste a worker ID"
-        placeholder="worker UUID"
+        label="O pega el ID del trabajador"
+        placeholder="ID del trabajador"
         autoCapitalize="none"
         value={workerId}
         onChangeText={setWorkerId}
@@ -143,7 +140,7 @@ export default function GovReportDetail() {
         loading={loading}
         onPress={onAssign}
       >
-        {loading ? "Assigning…" : "Assign report"}
+        {loading ? "Asignando…" : "Asignar reporte"}
       </Button>
     </Screen>
   );

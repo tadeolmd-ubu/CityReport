@@ -16,19 +16,21 @@ function locationLabel(report: Report): string | null {
 type ReportCardProps = {
   report: Report;
   onPress?: () => void;
+  /** Extra classes for the card surface (e.g. grid sizing). */
+  className?: string;
 };
 
 /** Reusable report list item with thumbnail, status and description. */
-export function ReportCard({ report, onPress }: ReportCardProps) {
+export function ReportCard({ report, onPress, className }: ReportCardProps) {
   const { colors } = useAppTheme();
   const coords = locationLabel(report);
 
   return (
-    <Pressable onPress={onPress} disabled={!onPress}>
-      <Card className="flex-row gap-3 p-3">
+    <Pressable onPress={onPress} disabled={!onPress} className="flex-1">
+      <Card className={`flex-row gap-3.5 p-3.5 ${className || ""}`}>
         <Image
           source={{ uri: report.photoUrl }}
-          className="h-16 w-16 rounded-xl bg-surface-muted"
+          className="h-16 w-16 rounded-xl bg-surface-muted md:h-20 md:w-20"
           contentFit="cover"
           transition={150}
         />

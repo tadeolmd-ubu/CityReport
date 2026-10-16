@@ -19,23 +19,23 @@ export function AppHeader({ title, subtitle, backHref, action }: AppHeaderProps)
   const { colors } = useAppTheme();
 
   return (
-    <View className="mb-5 flex-row items-center gap-3">
+    <View className="mb-5 flex-row items-center gap-3.5">
       {backHref ? (
         <Link href={backHref as never} asChild>
-          <Pressable className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface">
+          <Pressable className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface">
             <ArrowLeft size={18} color={colors.primary} />
           </Pressable>
         </Link>
       ) : (
-        <Logo size={40} />
+        <Logo size={42} />
       )}
 
-      <View className="flex-1">
+      <View className="flex-1 gap-0.5">
         <Text className="text-text text-xl font-bold tracking-tight">
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-text-muted text-xs uppercase tracking-wider">
+          <Text className="text-text-muted text-[11px] font-semibold uppercase tracking-[0.14em]">
             {subtitle}
           </Text>
         ) : null}

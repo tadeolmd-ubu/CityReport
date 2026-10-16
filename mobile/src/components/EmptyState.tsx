@@ -16,8 +16,8 @@ export function EmptyState({ title, description, icon: Icon = Inbox }: EmptyStat
 
   return (
     <View className="items-center justify-center gap-3 py-12">
-      <View className="h-14 w-14 items-center justify-center rounded-full bg-surface-muted">
-        <Icon size={24} color={colors.textMuted} />
+      <View className="h-16 w-16 items-center justify-center rounded-full border border-border bg-surface-muted">
+        <Icon size={26} color={colors.textMuted} />
       </View>
       <Text className="text-text font-semibold">{title}</Text>
       {description ? (

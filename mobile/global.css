@@ -5,34 +5,34 @@
 /* Design tokens. Mirrors src/theme/colors.ts — keep both in sync. */
 @layer base {
   :root {
-    --color-primary: 122 23 56; /* #7A1738 Burgundy */
-    --color-primary-foreground: 245 245 245;
-    --color-secondary: 229 169 0; /* #E5A900 Gold */
-    --color-secondary-foreground: 31 31 31;
-    --color-background: 245 245 245; /* #F5F5F5 Off White */
+    --color-primary: 107 29 56; /* #6B1D38 Vino / burdeos */
+    --color-primary-foreground: 247 243 244;
+    --color-secondary: 218 155 0; /* #DA9B00 Dorado */
+    --color-secondary-foreground: 43 30 8;
+    --color-background: 244 244 246; /* #F4F4F6 Blanco roto */
     --color-surface: 255 255 255;
-    --color-surface-muted: 239 239 239;
-    --color-text: 31 31 31;
-    --color-text-muted: 107 107 107;
-    --color-border: 228 228 228;
+    --color-surface-muted: 236 236 239;
+    --color-text: 36 30 37;
+    --color-text-muted: 107 102 114;
+    --color-border: 227 225 230;
     --color-success: 31 157 85;
     --color-warning: 183 121 31;
     --color-danger: 197 48 48;
   }
 
   .dark {
-    --color-primary: 183 53 92; /* lighter Burgundy for dark surfaces */
-    --color-primary-foreground: 245 245 245;
-    --color-secondary: 242 183 0; /* brighter Gold */
-    --color-secondary-foreground: 15 15 15;
-    --color-background: 12 12 13;
-    --color-surface: 23 23 26;
-    --color-surface-muted: 34 34 38;
-    --color-text: 245 245 245;
-    --color-text-muted: 169 169 174;
-    --color-border: 42 42 46;
-    --color-success: 72 187 120;
-    --color-warning: 246 173 85;
-    --color-danger: 252 129 129;
+    --color-primary: 184 74 107; /* vino más claro para fondos oscuros */
+    --color-primary-foreground: 247 243 244;
+    --color-secondary: 233 178 59; /* dorado más brillante */
+    --color-secondary-foreground: 26 18 6;
+    --color-background: 21 15 20; /* negro con tinte burdeos */
+    --color-surface: 30 22 28;
+    --color-surface-muted: 42 32 40;
+    --color-text: 244 241 242;
+    --color-text-muted: 169 159 166;
+    --color-border: 51 40 49;
+    --color-success: 78 195 138;
+    --color-warning: 240 180 94;
+    --color-danger: 249 138 138;
   }
 }

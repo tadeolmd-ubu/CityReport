@@ -4,7 +4,7 @@ import type { Report } from "./types";
 export const mockReports: Report[] = [
   {
     id: "mock-1",
-    description: "Pothole on the main avenue blocking half of the bike lane",
+    description: "Bache en la avenida principal que bloquea medio carril bici",
     photoUrl: "https://picsum.photos/seed/pothole/800/600",
     latitude: 19.4326,
     longitude: -99.1332,
@@ -19,7 +19,7 @@ export const mockReports: Report[] = [
   },
   {
     id: "mock-2",
-    description: "Broken streetlight near the central park, very dark at night",
+    description: "Luminaria descompuesta cerca del parque central, muy oscuro de noche",
     photoUrl: "https://picsum.photos/seed/streetlight/800/600",
     latitude: 19.4401,
     longitude: -99.1295,
@@ -34,7 +34,7 @@ export const mockReports: Report[] = [
   },
   {
     id: "mock-3",
-    description: "Overflowing trash bin at the bus stop, needs cleaning",
+    description: "Bote de basura desbordado en la parada del camión, requiere limpieza",
     photoUrl: "https://picsum.photos/seed/trash/800/600",
     latitude: 19.4284,
     longitude: -99.1401,
@@ -43,13 +43,13 @@ export const mockReports: Report[] = [
     assignedToId: "mock-worker-2",
     assignedAt: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(),
     evidencePhotoUrl: "https://picsum.photos/seed/fixed/800/600",
-    resolutionNotes: "Bin replaced and area cleaned.",
+    resolutionNotes: "Bote reemplazado y área limpiada.",
     resolvedAt: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
   },
   {
     id: "mock-4",
-    description: "Graffiti on the community library wall",
+    description: "Graffiti en la pared de la biblioteca comunitaria",
     photoUrl: "https://picsum.photos/seed/graffiti/800/600",
     latitude: 19.4361,
     longitude: -99.1503,
@@ -69,7 +69,7 @@ export const mockLogin = {
   token: "mock-token",
   user: {
     id: "mock-government-1",
-    fullName: "Demo Government",
+    fullName: "Gobierno de Ejemplo",
     email: "government@demo.com",
     role: "GOVERNMENT" as const,
   },

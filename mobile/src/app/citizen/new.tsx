@@ -9,7 +9,6 @@ import { Pressable, Text, View } from "react-native";
 import { api } from "@/api/client";
 import type { Report } from "@/core/types";
 import { simulatedPhotoUrl } from "@/core/photos";
-import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -35,7 +34,7 @@ export default function NewReport() {
 
   async function onSubmit() {
     if (!photo) {
-      setError("Attach a photo to continue");
+      setError("Adjunta una foto para continuar");
       return;
     }
     setLoading(true);
@@ -53,16 +52,14 @@ export default function NewReport() {
       });
       router.replace("/citizen");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create the report");
+      setError(err instanceof Error ? err.message : "No se pudo crear el reporte");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <Screen scroll>
-      <AppHeader title="Nuevo reporte" subtitle="Ciudadano" backHref="/citizen" />
-
+    <Screen scroll title="Nuevo reporte" subtitle="Ciudadano" backHref="/citizen">
       <Pressable onPress={pickPhoto}>
         {photo ? (
           <Image

@@ -11,16 +11,16 @@ type BadgeProps = ViewProps & {
 
 const TONES: Record<Tone, string> = {
   neutral: "bg-surface-muted",
-  primary: "bg-primary/10",
-  secondary: "bg-secondary/20",
-  success: "bg-success/20",
-  warning: "bg-warning/20",
-  danger: "bg-danger/20",
+  primary: "bg-primary",
+  secondary: "bg-secondary",
+  success: "bg-success/15",
+  warning: "bg-warning/15",
+  danger: "bg-danger/15",
 };
 
 const TEXT_TONES: Record<Tone, string> = {
   neutral: "text-text-muted",
-  primary: "text-primary",
+  primary: "text-primary-foreground",
   secondary: "text-secondary-foreground",
   success: "text-success",
   warning: "text-warning",

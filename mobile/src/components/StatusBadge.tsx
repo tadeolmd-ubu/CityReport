@@ -8,9 +8,9 @@ const TONES: Record<ReportStatus, "secondary" | "primary" | "success"> = {
 };
 
 const LABELS: Record<ReportStatus, string> = {
-  PENDING: "PENDING",
-  ASSIGNED: "ASSIGNED",
-  RESOLVED: "RESOLVED",
+  PENDING: "Pendiente",
+  ASSIGNED: "Asignado",
+  RESOLVED: "Resuelto",
 };
 
 /** Report status pill with consistent tone mapping. */

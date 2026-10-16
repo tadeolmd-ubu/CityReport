@@ -35,9 +35,9 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
 ];
 
 export const ROLE_LABELS: Record<Role, string> = {
-  CITIZEN: "Citizen",
-  WORKER: "Worker",
-  GOVERNMENT: "Government",
+  CITIZEN: "Ciudadano",
+  WORKER: "Trabajador",
+  GOVERNMENT: "Gobierno",
 };
 
 function toSession(account: DemoAccount): LoginResponse {

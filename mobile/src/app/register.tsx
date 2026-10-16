@@ -61,86 +61,88 @@ export default function RegisterScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1"
       >
-        <View className="flex-1 justify-center px-6">
-          <View className="mb-6 items-center gap-3">
-            <Logo size={76} />
-            <View className="items-center">
-              <Text className="text-text text-2xl font-bold tracking-tight">
-                Crear cuenta
-              </Text>
-              <Text className="text-text-muted mt-1 text-sm">
-                Únete a CityReport en segundos
-              </Text>
+        <View className="flex-1 items-center justify-center px-6 py-8">
+          <View className="w-full max-w-[440px]">
+            <View className="mb-6 items-center gap-3">
+              <Logo size={76} />
+              <View className="items-center">
+                <Text className="text-text text-2xl font-bold tracking-tight">
+                  Crear cuenta
+                </Text>
+                <Text className="text-text-muted mt-1 text-sm">
+                  Únete a CityReport en segundos
+                </Text>
+              </View>
             </View>
-          </View>
 
-          <Card elevated className="gap-4">
-            <Input
-              label="Nombre completo"
-              placeholder="Ej. Juan Pérez"
-              value={fullName}
-              onChangeText={setFullName}
-              leftIcon={<User size={18} color={colors.textMuted} />}
-            />
-            <Input
-              label="Correo electrónico"
-              placeholder="correo@ciudad.gob.mx"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              value={email}
-              onChangeText={setEmail}
-              leftIcon={<Mail size={18} color={colors.textMuted} />}
-            />
-            <Input
-              label="Contraseña"
-              placeholder="Mínimo 8 caracteres"
-              secureTextEntry={!showPassword}
-              value={password}
-              onChangeText={setPassword}
-              leftIcon={<Lock size={18} color={colors.textMuted} />}
-              rightIcon={
-                <Pressable
-                  onPress={() => setShowPassword((v) => !v)}
-                  accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={colors.textMuted} />
-                  ) : (
-                    <Eye size={18} color={colors.textMuted} />
-                  )}
+            <Card elevated className="gap-4">
+              <Input
+                label="Nombre completo"
+                placeholder="Ej. Juan Pérez"
+                value={fullName}
+                onChangeText={setFullName}
+                leftIcon={<User size={18} color={colors.textMuted} />}
+              />
+              <Input
+                label="Correo electrónico"
+                placeholder="correo@ciudad.gob.mx"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
+                leftIcon={<Mail size={18} color={colors.textMuted} />}
+              />
+              <Input
+                label="Contraseña"
+                placeholder="Mínimo 8 caracteres"
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={setPassword}
+                leftIcon={<Lock size={18} color={colors.textMuted} />}
+                rightIcon={
+                  <Pressable
+                    onPress={() => setShowPassword((v) => !v)}
+                    accessibilityLabel={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={18} color={colors.textMuted} />
+                    ) : (
+                      <Eye size={18} color={colors.textMuted} />
+                    )}
+                  </Pressable>
+                }
+              />
+
+              <View className="flex-row items-center gap-2 rounded-xl border border-border bg-surface-muted px-3.5 py-3">
+                <Users size={16} color={colors.textMuted} />
+                <Text className="flex-1 text-text-muted text-xs">
+                  Tu cuenta se creará como <Text className="font-semibold text-text">ciudadano</Text>.
+                </Text>
+              </View>
+
+              {error ? <Text className="text-danger text-sm">{error}</Text> : null}
+
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={loading}
+                onPress={onSubmit}
+                icon={<UserPlus size={18} color={colors.primaryForeground} />}
+              >
+                {loading ? "Creando cuenta…" : "Crear cuenta"}
+              </Button>
+            </Card>
+
+            <View className="mt-5 flex-row items-center justify-center gap-1">
+              <Text className="text-text-muted text-sm">¿Ya tienes cuenta?</Text>
+              <Link href="/login" asChild>
+                <Pressable>
+                  <Text className="text-primary text-sm font-semibold">Iniciar sesión</Text>
                 </Pressable>
-              }
-            />
-
-            <View className="flex-row items-center gap-2 rounded-xl border border-border bg-surface-muted px-3.5 py-3">
-              <Users size={16} color={colors.textMuted} />
-              <Text className="flex-1 text-text-muted text-xs">
-                Tu cuenta se creará como <Text className="font-semibold text-text">ciudadano</Text>.
-              </Text>
+              </Link>
             </View>
-
-            {error ? <Text className="text-danger text-sm">{error}</Text> : null}
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              loading={loading}
-              onPress={onSubmit}
-              icon={<UserPlus size={18} color={colors.primaryForeground} />}
-            >
-              {loading ? "Creando cuenta…" : "Crear cuenta"}
-            </Button>
-          </Card>
-
-          <View className="mt-5 flex-row items-center justify-center gap-1">
-            <Text className="text-text-muted text-sm">¿Ya tienes cuenta?</Text>
-            <Link href="/login" asChild>
-              <Pressable>
-                <Text className="text-primary text-sm font-semibold">Iniciar sesión</Text>
-              </Pressable>
-            </Link>
           </View>
         </View>
       </KeyboardAvoidingView>
