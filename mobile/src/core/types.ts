@@ -8,6 +8,12 @@ export interface User {
   role: Role;
 }
 
+/** User listado por GOVERNMENT (GET/PATCH /users): incluye estado de la cuenta. */
+export interface AdminUser extends User {
+  activo: boolean;
+  createdAt: string;
+}
+
 export interface Report {
   id: string;
   description: string;
