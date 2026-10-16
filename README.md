@@ -72,7 +72,6 @@ Estados de un reporte: **`PENDING → ASSIGNED → RESOLVED`**.
 | App (móvil **y** web) | Expo / React Native + expo-router + React Query + NativeWind |
 | API | Node.js + TypeScript + Fastify + Zod |
 | Base de datos | PostgreSQL (Supabase) con Prisma |
-| Almacenamiento de fotos | Supabase Storage (con fallback a disco local) |
 | Autenticación | JWT propio + bcryptjs + verificación por correo (Resend) |
 
 ### Estructura del repositorio
@@ -80,7 +79,6 @@ Estados de un reporte: **`PENDING → ASSIGNED → RESOLVED`**.
 ```
 CityReport/
 ├─ contracts/types.ts     # Contrato compartido (tipos y enums): fuente de verdad
-├─ scripts/sync-types.mjs # Copia el contrato a api y mobile
 ├─ api/                   # API Node + Fastify + Prisma
 │  ├─ prisma/             # schema, migraciones y seed
 │  └─ src/
@@ -142,15 +140,7 @@ npm run dev:mobile   # Expo (pulsa "w" para web, escanea el QR para Expo Go)
 
 Comprobar que la API responde: `curl http://localhost:3000/health`.
 
-### Scripts (desde la raíz)
 
-| Comando | Acción |
-|---|---|
-| `npm run sync:types` | Copia `contracts/types.ts` a `api` y `mobile` |
-| `npm run dev:api` | Arranca la API en modo desarrollo |
-| `npm run dev:mobile` | Arranca la app de Expo |
-| `npm run db:migrate` | Aplica migraciones de Prisma |
-| `npm run db:studio` | Explora la base de datos |
 
 ---
 
@@ -161,8 +151,3 @@ Comprobar que la API responde: `curl http://localhost:3000/health`.
   reportes asignados.
 - **Gobierno (`GOVERNMENT`)**: panel de gestión — revisa, asigna, administra
   usuarios, áreas y categorías.
-
-## Documentación
-
-- [`ARQUITECTURA.md`](./ARQUITECTURA.md) — decisiones de arquitectura y guía de construcción.
-- [`PLAN.md`](./PLAN.md) — plan de trabajo por funcionalidades.
